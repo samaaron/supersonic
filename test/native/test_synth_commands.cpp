@@ -424,6 +424,17 @@ TEST_CASE("/g_dumpTree with controls", "[synth_cmd]") {
     REQUIRE(fx.waitForReply("/status.reply", st));
     CHECK(st.parsed().argInt(2) >= 1);
 
+    // The dump prints the synth, then each control by name. scprintf output
+    // can arrive in pieces, and after the reply, so join it and poll.
+    const bool printed = fx.pollUntil([&] {
+        std::string all;
+        for (const auto& m : fx.debugMessages()) all += m;
+        return all.find("1000 sonic-pi-beep") != std::string::npos
+            && all.find(" note: ") != std::string::npos
+            && all.find(" amp: ") != std::string::npos;
+    });
+    CHECK(printed);
+
     fx.send(osc_test::message("/n_free", 100));
 }
 

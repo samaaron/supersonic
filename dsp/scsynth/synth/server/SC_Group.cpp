@@ -117,6 +117,18 @@ void Group_DumpNodeTree(Group* inGroup) {
         scprintf(inGroup->mNode.mWorld, "END NODE TREE Group %d\n", inGroup->mNode.mID);
 }
 
+// The name of the control at `index`: the name of the ParamSpec that starts
+// there (the last one, if two do), or null when none does.
+static const char* Group_ControlName(const GraphDef* def, int index) {
+    const char* name = nullptr;
+    for (uint32 i = 0; i < def->mNumParamSpecs; i++) {
+        const ParamSpec& spec = def->mParamSpecs[i];
+        if (spec.mIndex == index)
+            name = (const char*)spec.mName;
+    }
+    return name;
+}
+
 void Group_DumpNodeTreeAndControls(Group* inGroup) {
     int32& tabCount = inGroup->mNode.mWorld->hw->mDumpTabCount;
     if (tabCount == 0)
@@ -138,29 +150,20 @@ void Group_DumpNodeTreeAndControls(Group* inGroup) {
                 scprintf(inGroup->mNode.mWorld, "\n ");
                 for (i = 0; i < tabCount; i++)
                     scprintf(inGroup->mNode.mWorld, "   ");
-                char** names;
-                names = new char*[numControls];
-
-                for (i = 0; i < numControls; i++) {
-                    names[i] = nullptr;
-                }
-
-                // check the number of named controls and stash their names at the correct index
+                // SuperSonic: this runs on the audio thread, which must not
+                // allocate. Upstream gathered the names into a
+                // new char*[numControls] here; Group_ControlName looks each
+                // one up instead.
                 GraphDef* def = (GraphDef*)(child->mDef);
-                int numNamedControls = def->mNumParamSpecs;
-                for (i = 0; i < numNamedControls; i++) {
-                    ParamSpec* paramSpec = def->mParamSpecs + i;
-                    names[paramSpec->mIndex] = (char*)paramSpec->mName;
-                }
 
-                // now print the names and values in index order, checking for mappings
+                // print the names and values in index order, checking for mappings
                 for (i = 0; i < numControls; i++) {
                     float* ptr = childGraph->mControls + i;
 
-                    if (names[i]) {
-                        scprintf(inGroup->mNode.mWorld, " %s: ", names[i]);
+                    if (const char* name = Group_ControlName(def, i)) {
+                        scprintf(inGroup->mNode.mWorld, " %s: ", name);
                     } else {
-                        scprintf(inGroup->mNode.mWorld, " ", names[i]);
+                        scprintf(inGroup->mNode.mWorld, " ");
                     }
                     // the ptr in nMapControls should be the same as the control itself, if not, it's mapped.
                     if ((childGraph->mMapControls[i]) != ptr) {
@@ -178,8 +181,6 @@ void Group_DumpNodeTreeAndControls(Group* inGroup) {
                         scprintf(inGroup->mNode.mWorld, "%.14g", *ptr);
                     }
                 }
-
-                delete[] names;
             }
         }
         scprintf(inGroup->mNode.mWorld, "\n");
