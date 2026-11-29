@@ -22,20 +22,33 @@ if [ ! -d "$objects_dir" ]; then
     exit 2
 fi
 budget=$(tr -d '[:space:]' < "$budget_file")
-report=$(mktemp)
-trap 'rm -f "$report"' EXIT
-objects=0
-while IFS= read -r object; do
-    objects=$((objects + 1))
-    # One object at a time: each line is "<file>: <name> (<section>): <why>".
-    "$check" "$object" 2>/dev/null | grep '^  ' | sed 's/: a guest that says.*//' >> "$report" || true
-done < <(find "$objects_dir" -name '*.o' | sort)
-if [ "$objects" -eq 0 ]; then
+objects=()
+while IFS= read -r object; do objects+=("$object"); done < <(find "$objects_dir" -name '*.o' | sort)
+if [ "${#objects[@]}" -eq 0 ]; then
     echo "check-guest-globals: found no objects under $objects_dir" >&2
     exit 2
 fi
+out=$(mktemp)
+report=$(mktemp)
+trap 'rm -f "$out" "$report"' EXIT
+# All the objects in one run. The checker exits 0 when it finds no statics and
+# 1 when it finds some, and prints "canary caught" once it has shown that it
+# reads what it should. Anything else means it did not read the objects, and
+# a count of 0 would mean nothing. (Until 29 Nov 2026 this ran it with stderr
+# discarded and its exit ignored, and a checker that could not run at all
+# reported 0 statics and passed.)
+status=0
+"$check" "${objects[@]}" > "$out" 2>&1 || status=$?
+if [ "$status" -gt 1 ] || ! grep -q 'canary caught' "$out"; then
+    echo "check-guest-globals: the checker did not read the objects (exit $status):" >&2
+    cat "$out" >&2
+    exit 2
+fi
+grep 'canary caught' "$out"
+# Each static is a line "  <name> (<section>): <why>"; grep exits 1 when there are none.
+{ grep '^  ' "$out" || [ $? -eq 1 ]; } | sed 's/: a guest that says.*//' > "$report"
 count=$(wc -l < "$report" | tr -d ' ')
-echo "check-guest-globals: read $objects scsynth objects; $count mutable statics, budget $budget"
+echo "check-guest-globals: read ${#objects[@]} scsynth objects; $count mutable statics, budget $budget"
 if [ "$count" -gt "$budget" ]; then
     echo "  above the budget: a guest that will say DSP_INSTANCES_ANY keeps nothing process-wide" >&2
     sort "$report" >&2
