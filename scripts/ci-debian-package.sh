@@ -149,7 +149,10 @@ phase_autopkgtest() {
     #
     # unshare needs user and mount namespaces, which Docker allows only in a
     # --privileged container (the workflows, and the recipe in
-    # docs/DEBIAN-PACKAGING.md), and a subordinate ID range for root.
+    # docs/DEBIAN-PACKAGING.md), and a subordinate ID range for root. Before
+    # 6.0 autopkgtest also needs /dev/console, which Docker creates only for a
+    # container started with a terminal (-t).
+    [ -e /dev/console ] || echo "warning: no /dev/console (start the container with -t): autopkgtest before 6.0 needs one" >&2
     grep -q '^root:' /etc/subuid 2>/dev/null || echo 'root:100000:65536' >> /etc/subuid
     grep -q '^root:' /etc/subgid 2>/dev/null || echo 'root:100000:65536' >> /etc/subgid
     # sid's /etc/debian_version reads "<testing codename>/sid"; a release names itself in os-release.

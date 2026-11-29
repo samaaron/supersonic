@@ -178,7 +178,9 @@ ships without game controller input until it is.
   (`autopkgtest-virt-unshare`, from an mmdebstrap root filesystem), which
   autopkgtest can revert: since autopkgtest 6.6 it tests local debs only on
   such a testbed. The testbed has only what `debian/tests/control` asks for.
-  unshare needs the build container to run `--privileged`.
+  unshare needs the build container to run `--privileged`, and with a
+  terminal (`-t`): Docker creates `/dev/console` only then, and autopkgtest
+  before 6.0 (trixie has 5.49) cannot set up the testbed without it.
 - **Smoke**: a pristine container `apt install`s the .deb (resolving runtime
   deps from the archive), checks `-v` and the man page, and boots the server
   headless.
@@ -193,7 +195,7 @@ mirror the workflow steps, and the network-disconnect between `source` and
 `build` is what makes the offline proof real:
 
 ```bash
-docker run -d --privileged --name deb -v "$PWD:/src" -w /src debian:sid sleep infinity
+docker run -d -t --privileged --name deb -v "$PWD:/src" -w /src debian:sid sleep infinity
 docker exec deb scripts/ci-debian-package.sh deps
 docker exec deb scripts/ci-debian-package.sh builddeps
 docker exec deb scripts/ci-debian-package.sh source
