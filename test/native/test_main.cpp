@@ -7,10 +7,11 @@
  *
  * Also installs a global RT-alloc listener: process_audio() sets a
  * thread-local guard; the test binary's operator new/delete overrides
- * (in test_rt_alloc.cpp) count allocations under the guard. This
- * listener resets the counter at the start of every test and warns at
- * the end if any audio-thread allocation fired. Warning rather than
- * failing — catalogues offenders without breaking the suite.
+ * (in test_rt_alloc_guest.cpp) count allocations under the guard. The
+ * listener resets the counter at the start of every case and records each
+ * case that allocated or freed on the audio thread. runSession() prints
+ * those cases and returns 1 if there are any, so the run fails. (It used to
+ * print a warning only, and two cases allocated on every run unnoticed.)
  */
 #include "rt_alloc.h"
 #include "DebugTail.h"
@@ -31,6 +32,12 @@
 
 namespace {
 
+// The cases that allocated or freed on the audio thread, for runSession().
+std::vector<std::string>& audioThreadAllocators() {
+    static std::vector<std::string> names;
+    return names;
+}
+
 struct RTAllocListener : Catch::EventListenerBase {
     using Catch::EventListenerBase::EventListenerBase;
 
@@ -48,8 +55,9 @@ struct RTAllocListener : Catch::EventListenerBase {
         int64_t f = rt_alloc::g_frees.load(std::memory_order_relaxed);
         if (a > 0 || f > 0) {
             std::fprintf(stderr,
-                "\n[rt-alloc] %s: %lld allocs / %lld frees on audio thread\n",
+                "\n[rt-alloc] FAILED %s: %lld allocs / %lld frees on the audio thread\n",
                 stats.testInfo->name.c_str(), (long long)a, (long long)f);
+            audioThreadAllocators().push_back(stats.testInfo->name);
         }
     }
 };
@@ -100,7 +108,15 @@ int runSession(int argc, char* argv[]) {
     std::vector<std::string> args = argumentsAsUtf8(argc, argv);
     std::vector<const char*> ptrs;
     for (const std::string& a : args) ptrs.push_back(a.c_str());
-    return Catch::Session().run(static_cast<int>(ptrs.size()), ptrs.data());
+    int result = Catch::Session().run(static_cast<int>(ptrs.size()), ptrs.data());
+    const auto& allocators = audioThreadAllocators();
+    if (!allocators.empty()) {
+        std::fprintf(stderr, "\n[rt-alloc] %zu case(s) allocated or freed on the audio thread:\n",
+                     allocators.size());
+        for (const std::string& name : allocators) std::fprintf(stderr, "  %s\n", name.c_str());
+        if (result == 0) result = 1;
+    }
+    return result;
 }
 
 } // namespace
