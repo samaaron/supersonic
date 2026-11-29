@@ -1246,7 +1246,14 @@ test.describe("FFT UGens", () => {
     expect(result.peak).toBeGreaterThan(0.05);
   });
 
-  test("PV_BrickWall filters frequencies", async ({ page, sonicConfig }) => {
+  // PV_BrickWall clears the bins on one side of wipe x the bin count: a
+  // negative wipe clears the top -wipe of the spectrum (a low pass), a
+  // positive one the bottom wipe of it (a high pass). From 26 Nov 2025
+  // (b82a4ba19) this test computed a ratio and never checked it: its comment
+  // expected a wipe of -0.9 to cut 440 Hz, but -0.9 keeps the bottom tenth of
+  // the spectrum (up to about 2.4 kHz), where 440 Hz is. Each tone is measured
+  // through the filter and through wipe 0, which passes everything.
+  test("PV_BrickWall keeps a tone on the side it keeps and removes one on the side it clears", async ({ page, sonicConfig }) => {
     await page.goto("/test/harness.html");
 
     const result = await page.evaluate(
@@ -1259,85 +1266,95 @@ test.describe("FFT UGens", () => {
         await sonic.loadSynthDef("fft_test_sine");
         await sonic.loadSynthDef("fft_brickwall");
 
-        // Test with wipe=0 (all pass)
-        await sonic.send("/s_new", "fft_test_sine", 1000, 0, 0, "out", 10, "freq", 440, "amp", 0.5);
-        await sonic.send("/s_new", "fft_brickwall", 1001, 1, 0, "in_bus", 10, "out", 0, "wipe", 0);
-
-        await new Promise((r) => setTimeout(r, 200));
-
-        sonic.startCapture();
-        await new Promise((r) => setTimeout(r, 200));
-        const allPassCapture = sonic.stopCapture();
-
-        await sonic.send("/n_free", 1001);
-        await sonic.sync(1);
-
-        // Test with wipe=-1 (low pass, removes high frequencies)
-        await sonic.send("/s_new", "fft_brickwall", 1002, 1, 0, "in_bus", 10, "out", 0, "wipe", -0.9);
-
-        await new Promise((r) => setTimeout(r, 200));
-
-        sonic.startCapture();
-        await new Promise((r) => setTimeout(r, 200));
-        const lowPassCapture = sonic.stopCapture();
-
-        await sonic.send("/n_free", 1000);
-        await sonic.send("/n_free", 1002);
-
-        const allPassRMS = calculateRMS(allPassCapture.left, 0, Math.min(allPassCapture.frames, 10000));
-        const lowPassRMS = calculateRMS(lowPassCapture.left, 0, Math.min(lowPassCapture.frames, 10000));
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let nextId = 1000;
+        // The level of a sine at `freq` through PV_BrickWall at `wipe`.
+        const level = async (freq, wipe) => {
+          const sine = nextId++, wall = nextId++;
+          await sonic.send("/s_new", "fft_test_sine", sine, 0, 0, "out", 10, "freq", freq, "amp", 0.5);
+          await sonic.send("/s_new", "fft_brickwall", wall, 1, 0, "in_bus", 10, "out", 0, "wipe", wipe);
+          await wait(200);
+          sonic.startCapture();
+          await wait(200);
+          const c = sonic.stopCapture();
+          await sonic.send("/n_free", wall);
+          await sonic.send("/n_free", sine);
+          await sonic.sync(nextId);
+          return calculateRMS(c.left, 0, Math.min(c.frames, 10000));
+        };
+        // The level through the filter over the level through wipe 0.
+        const kept = async (freq, wipe) => (await level(freq, wipe)) / (await level(freq, 0));
 
         return {
-          hasAllPassAudio: hasAudio(allPassCapture.left),
-          hasLowPassAudio: hasAudio(lowPassCapture.left),
-          allPassRMS,
-          lowPassRMS,
-          // Low pass with wipe=-0.9 should significantly reduce 440Hz
-          rmsRatio: lowPassRMS / allPassRMS,
+          lowPassLowTone: await kept(440, -0.9),
+          lowPassHighTone: await kept(10000, -0.9),
+          highPassLowTone: await kept(440, 0.5),
+          highPassHighTone: await kept(16000, 0.5),
         };
       },
       { sonic: sonicConfig, helpers: AUDIO_HELPERS }
     );
 
-    expect(result.hasAllPassAudio).toBe(true);
-    // Low pass filter should reduce the amplitude significantly
-    // (440Hz is in the upper portion of the spectrum)
-    expect(result.allPassRMS).toBeGreaterThan(0.01);
+    console.log("PV_BrickWall kept:", JSON.stringify(result));
+    expect(result.lowPassLowTone).toBeGreaterThan(0.5);
+    expect(result.lowPassHighTone).toBeLessThan(0.05);
+    expect(result.highPassLowTone).toBeLessThan(0.05);
+    expect(result.highPassHighTone).toBeGreaterThan(0.5);
   });
 
-  test("PV_MagFreeze synth can be instantiated", async ({ page, sonicConfig }) => {
-    // Note: PV_MagFreeze currently produces very low output with Green FFT backend.
-    // This test verifies the synth can be loaded and instantiated without crashing.
-    // Full functionality testing is deferred until we can investigate the low output issue.
+  // From 26 Nov 2025 (b82a4ba19) this test only checked that the synths could
+  // be made: its note said PV_MagFreeze "produces very low output with Green
+  // FFT backend" and left the investigation for later. Unfrozen, MagFreeze
+  // passes the magnitudes through, so it should sound about as loud as
+  // fft_passthrough; frozen, it keeps sounding after its source stops.
+  test("PV_MagFreeze passes the sound through unfrozen, and holds it frozen", async ({ page, sonicConfig }) => {
     await page.goto("/test/harness.html");
 
     const result = await page.evaluate(
       async (config) => {
+        eval(config.helpers);
+
         const sonic = new window.SuperSonic(config.sonic);
         await sonic.init();
 
         await sonic.loadSynthDef("fft_test_sine");
+        await sonic.loadSynthDef("fft_passthrough");
         await sonic.loadSynthDef("fft_magfreeze");
 
-        // Create sine source and magfreeze effect
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const level = async () => {
+          sonic.startCapture();
+          await wait(200);
+          const c = sonic.stopCapture();
+          return calculateRMS(c.left, 0, Math.min(c.frames, 10000));
+        };
+
         await sonic.send("/s_new", "fft_test_sine", 1000, 0, 0, "out", 10, "freq", 440, "amp", 0.5);
-        await sonic.send("/s_new", "fft_magfreeze", 1001, 1, 0, "in_bus", 10, "out", 0, "freeze", 0);
+        await sonic.send("/s_new", "fft_passthrough", 1001, 1, 0, "in_bus", 10, "out", 0);
+        await wait(200);
+        const passthrough = await level();
 
-        // Wait for processing - if synth crashes, this would fail
-        await new Promise((r) => setTimeout(r, 300));
-
-        // Cleanup
-        await sonic.send("/n_free", 1000);
         await sonic.send("/n_free", 1001);
+        await sonic.send("/s_new", "fft_magfreeze", 1002, 1, 0, "in_bus", 10, "out", 0, "freeze", 0);
+        await wait(200);
+        const unfrozen = await level();
 
-        // The synth was created successfully if we get here without errors
-        return { success: true };
+        await sonic.send("/n_set", 1002, "freeze", 1);
+        await wait(100);
+        await sonic.send("/n_free", 1000);
+        await wait(200);
+        const frozen = await level();
+
+        await sonic.send("/n_free", 1002);
+        return { passthrough, unfrozen, frozen };
       },
       { sonic: sonicConfig, helpers: AUDIO_HELPERS }
     );
 
-    // The test passes if the synths were created without crashing
-    expect(result.success).toBe(true);
+    console.log("PV_MagFreeze levels:", JSON.stringify(result));
+    expect(result.passthrough).toBeGreaterThan(0.01);
+    expect(result.unfrozen / result.passthrough).toBeGreaterThan(0.5);
+    expect(result.frozen).toBeGreaterThan(0.01);
   });
 
   test("different FFT sizes work correctly", async ({ page, sonicConfig }) => {
