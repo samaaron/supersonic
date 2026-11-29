@@ -20,7 +20,8 @@
 #   build       extract the .dsc fresh and dpkg-buildpackage it — OFFLINE;
 #               runs the full Catch2 suite via debian/rules
 #   lintian     lintian on source + binaries, failing on errors AND warnings
-#   autopkgtest run debian/tests (transport harness) against the built debs
+#   autopkgtest run debian/tests (transport harness) against the built debs,
+#               in a fresh testbed of the same release (needs --privileged)
 #   smoke       install the .deb in a FRESH container and boot the server
 #               (run this phase in a separate pristine container)
 
@@ -52,7 +53,7 @@ phase_deps() {
     apt-get update
     apt-get install -y --no-install-recommends \
         build-essential devscripts dpkg-dev debhelper equivs \
-        lintian autopkgtest \
+        lintian autopkgtest mmdebstrap uidmap \
         git ca-certificates xz-utils
 }
 
@@ -139,9 +140,25 @@ phase_lintian() {
 
 phase_autopkgtest() {
     echo "=== autopkgtest ==="
+    # The tests run in a fresh testbed of this container's release that
+    # autopkgtest can revert: a root filesystem made by mmdebstrap and entered
+    # with unshare (autopkgtest-virt-unshare). Since autopkgtest 6.6 (Debian
+    # #1086701) it tests local debs only on a testbed it can revert, and the
+    # `null` testbed (this container) cannot. The testbed holds only what
+    # debian/tests/control asks for, so a missing test dependency fails here.
+    #
+    # unshare needs user and mount namespaces, which Docker allows only in a
+    # --privileged container (the workflows, and the recipe in
+    # docs/DEBIAN-PACKAGING.md), and a subordinate ID range for root.
+    grep -q '^root:' /etc/subuid 2>/dev/null || echo 'root:100000:65536' >> /etc/subuid
+    grep -q '^root:' /etc/subgid 2>/dev/null || echo 'root:100000:65536' >> /etc/subgid
+    # sid's /etc/debian_version reads "<testing codename>/sid"; a release names itself in os-release.
+    local release
+    if grep -q '/sid$' /etc/debian_version; then release=unstable
+    else release="$(. /etc/os-release && echo "$VERSION_CODENAME")"; fi
     # debs + .dsc (a binary-only .changes does not reference the source, and
     # autopkgtest needs the source tree for debian/tests).
-    autopkgtest "$WORK"/build-area/*.deb "$WORK"/*.dsc -- null
+    autopkgtest "$WORK"/build-area/*.deb "$WORK"/*.dsc -- unshare --release "$release"
 }
 
 phase_smoke() {

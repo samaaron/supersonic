@@ -94,7 +94,9 @@ jobs:
 
       - name: Start sid container
         run: |
-          docker run -d --name deb \
+          # --privileged: the autopkgtest phase makes its testbed with unshare (user and mount namespaces),
+          # which Docker's default profile forbids. See ci-debian-package.sh phase_autopkgtest.
+          docker run -d --privileged --name deb \
             -e SUPERSONIC_DEB_CRATES=system \
             -e SUPERSONIC_DEB_GAMEPAD="$GAMEPAD" \
             -v "${GITHUB_WORKSPACE}:/src" \

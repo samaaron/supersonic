@@ -174,7 +174,11 @@ ships without game controller input until it is.
   stream, UDS datagram, the shared-memory command plane) and drives OSC load
   over each. The probe client (clockwork's `transport_probe` example) builds
   offline from the vendored crates, or from the archive's in a build against
-  those.
+  those. The tests run in a fresh testbed of the build container's release
+  (`autopkgtest-virt-unshare`, from an mmdebstrap root filesystem), which
+  autopkgtest can revert: since autopkgtest 6.6 it tests local debs only on
+  such a testbed. The testbed has only what `debian/tests/control` asks for.
+  unshare needs the build container to run `--privileged`.
 - **Smoke**: a pristine container `apt install`s the .deb (resolving runtime
   deps from the archive), checks `-v` and the man page, and boots the server
   headless.
@@ -189,7 +193,7 @@ mirror the workflow steps, and the network-disconnect between `source` and
 `build` is what makes the offline proof real:
 
 ```bash
-docker run -d --name deb -v "$PWD:/src" -w /src debian:sid sleep infinity
+docker run -d --privileged --name deb -v "$PWD:/src" -w /src debian:sid sleep infinity
 docker exec deb scripts/ci-debian-package.sh deps
 docker exec deb scripts/ci-debian-package.sh builddeps
 docker exec deb scripts/ci-debian-package.sh source
