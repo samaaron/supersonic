@@ -539,9 +539,13 @@ void EngineFixture::pumpBlock(uint32_t n) {
     }
     // A driver thread or a Device is rendering: a block pumped here would be a
     // second renderer. What a test means by "pump n" with one running is "let
-    // n blocks pass" — so wait for its.
+    // n blocks pass", so wait for the driver to render them. A driver that
+    // renders none in kWaitLimitMs has stalled, and the case fails here, by
+    // name. (Until 29 Nov 2026 this was a WARN, and the case went on as if
+    // the blocks had been rendered.)
     if (!waitForBlocks(n))
-        WARN("pumpBlock(" << n << "): the driver rendered no block within the wait");
+        FAIL("pumpBlock(" << n << "): the driver rendered fewer than " << n << " blocks in "
+             << kWaitLimitMs << " ms");
 }
 
 void EngineFixture::pumpCallback(uint32_t frames, const std::function<void()>& afterEachBlock) {
