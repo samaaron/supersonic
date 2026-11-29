@@ -292,6 +292,18 @@ inline static void calcParamSpecs(World* inWorld, GraphDef* graphDef, const char
         for (uint32 i = 0; i < numSpecs; ++i) {
             ParamSpec* paramSpec = &graphDef->mParamSpecs[i];
             ParamSpec_Read(paramSpec, buffer, end, version);
+            // SuperSonic: a name's index is the control it names, so it must be
+            // one of the def's controls. Upstream does not check: a name past
+            // the controls gives a negative or wrapped mNumChannels below, and
+            // the old /g_dumpTree with controls wrote past its array with it.
+            if (paramSpec->mIndex < 0 || static_cast<uint32>(paramSpec->mIndex) >= graphDef->mNumControls) {
+                char str[ERR_BUF_SIZE];
+                snprintf(str, ERR_BUF_SIZE, "SynthDef '%s': control name '%s' is at control %d, but the def has %u controls.",
+                         (const char*)graphDef->mNodeDef.mName, (const char*)paramSpec->mName, paramSpec->mIndex,
+                         graphDef->mNumControls);
+                rememberError(inWorld, str);
+                throw std::runtime_error(str);
+            }
             graphDef->mParamSpecTable->Add(paramSpec);
             tempMaps[i].index = i;
             tempMaps[i].paramSpecIndex = paramSpec->mIndex;
