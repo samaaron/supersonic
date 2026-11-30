@@ -248,6 +248,19 @@ public:
     // does. Manual pump only, and no Device rendering.
     void restartPump();
 
+    // ── What the engine plays ─────────────────────────────────────────────
+    // From this call on, every block the fixture pumps is rendered through the
+    // device path (ClockworkEngine::pumpDevice), one block per call, into
+    // buffers the fixture keeps. A case then reads exactly what the engine
+    // played: the same samples on any machine, however loaded. Manual pump
+    // only, with cfg.numOutputChannels set. The engines beside the first go,
+    // as with engine(): they would render through pumpAudioBlock, which the
+    // device path then refuses.
+    void captureOutput();
+    // Output channel `ch`'s samples since captureOutput() or clearCapture().
+    std::vector<float> captured(int ch) const;
+    void clearCapture();
+
     // True when constructed with cfg.manualAudioPump — the wait primitives drive
     // the audio thread themselves (see pumpBlock).
     bool manualPump() const { return mManualPump; }
@@ -400,6 +413,10 @@ private:
     bool             mHostControl = false; // cfg.hostDrivesControl — the pumps pass
     std::function<void()> mHostWork;       // setHostWork
     int              mSampleRate = 48000;  // cfg.sampleRate — blocksOfAudio
+    int              mOutputChannels = 0;  // cfg.numOutputChannels — captureOutput
+    bool             mCapturing = false;   // captureOutput: pumps go through pumpDevice
+    std::vector<std::vector<float>> mCaptured;   // per output channel
+    void pumpCapturedBlock();
     std::atomic<bool> mDeviceRendering{false};  // a Device is the renderer
     uint64_t         mGeneration = 0;      // unique per fixture (see generation())
 

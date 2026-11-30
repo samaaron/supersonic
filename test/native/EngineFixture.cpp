@@ -117,6 +117,7 @@ void EngineFixture::init(const ClockworkEngine::Config& cfg,
          "(EngineFixture::driverConfig() is the driver's config)");
     REQUIRE((!cfg.hostDrivesControl || cfg.manualAudioPump));
     mSampleRate = cfg.sampleRate;
+    mOutputChannels = cfg.numOutputChannels;
 
     // Wire reply/debug callbacks before initialising
     mEngine.onReply = [this](const uint8_t* data, uint32_t size, uint32_t token) {
@@ -529,9 +530,13 @@ void EngineFixture::stopHeadlessDriver() {
 void EngineFixture::pumpBlock(uint32_t n) {
     if (testPumps()) {
         for (uint32_t i = 0; i < n; ++i) {
-            mEngine.pumpAudioBlock();
-            for (auto& c : mCompanions) c->engine.pumpAudioBlock();
-            compareBlocks();
+            if (mCapturing) {
+                pumpCapturedBlock();
+            } else {
+                mEngine.pumpAudioBlock();
+                for (auto& c : mCompanions) c->engine.pumpAudioBlock();
+                compareBlocks();
+            }
             hostTurn();
         }
         reportDivergence();
@@ -548,8 +553,40 @@ void EngineFixture::pumpBlock(uint32_t n) {
              << kWaitLimitMs << " ms");
 }
 
+void EngineFixture::captureOutput() {
+    REQUIRE(testPumps());
+    INFO("captureOutput needs cfg.numOutputChannels set, to know how many channels to keep");
+    REQUIRE(mOutputChannels > 0);
+    closeCompanions();
+    mCaptured.assign(static_cast<size_t>(mOutputChannels), {});
+    mCapturing = true;
+}
+
+std::vector<float> EngineFixture::captured(int ch) const {
+    REQUIRE(mCapturing);
+    REQUIRE(ch >= 0);
+    REQUIRE(ch < static_cast<int>(mCaptured.size()));
+    return mCaptured[static_cast<size_t>(ch)];
+}
+
+void EngineFixture::clearCapture() {
+    for (auto& ch : mCaptured) ch.clear();
+}
+
+// One block through the device path, its output appended to mCaptured.
+void EngineFixture::pumpCapturedBlock() {
+    const int frames = mEngine.processor().bufferLength();
+    std::vector<float*> outs;
+    for (auto& ch : mCaptured) {
+        ch.resize(ch.size() + static_cast<size_t>(frames));
+        outs.push_back(ch.data() + ch.size() - static_cast<size_t>(frames));
+    }
+    mEngine.pumpDevice(nullptr, 0, outs.data(), static_cast<int>(outs.size()), frames);
+}
+
 void EngineFixture::pumpCallback(uint32_t frames, const std::function<void()>& afterEachBlock) {
     REQUIRE(testPumps());
+    REQUIRE_FALSE(mCapturing);   // pumpAudioCallback is refused once the device path has started
     mEngine.pumpAudioCallback(frames, afterEachBlock);
     for (auto& c : mCompanions) c->engine.pumpAudioCallback(frames);
     compareBlocks();   // the callback's last block

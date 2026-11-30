@@ -110,6 +110,7 @@ add_executable(SuperSonicNativeTests
     test_reblock_resample.cpp
     test_scheduler_overflow.cpp
     test_synthdef_counts.cpp
+    test_pv_ugens.cpp
     test_synthdef_params.cpp
     test_synthdef_inputs.cpp
     test_osc_arrays.cpp
