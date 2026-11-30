@@ -29,19 +29,25 @@ if [ "${#objects[@]}" -eq 0 ]; then
     exit 2
 fi
 out=$(mktemp)
+err=$(mktemp)
 report=$(mktemp)
-trap 'rm -f "$out" "$report"' EXIT
+trap 'rm -f "$out" "$err" "$report"' EXIT
 # All the objects in one run. The checker exits 0 when it finds no statics and
 # 1 when it finds some, and prints "canary caught" once it has shown that it
 # reads what it should. Anything else means it did not read the objects, and
 # a count of 0 would mean nothing. (Until 29 Nov 2026 this ran it with stderr
 # discarded and its exit ignored, and a checker that could not run at all
 # reported 0 statics and passed.)
+#
+# check-globals prints its results on stdout and its errors on stderr. cargo,
+# which builds and runs it, prints its own warnings on stderr too, and their
+# lines start with spaces like a static's. So read the statics from stdout
+# only, and show stderr when the checker fails.
 status=0
-"$check" "${objects[@]}" > "$out" 2>&1 || status=$?
+"$check" "${objects[@]}" > "$out" 2> "$err" || status=$?
 if [ "$status" -gt 1 ] || ! grep -q 'canary caught' "$out"; then
     echo "check-guest-globals: the checker did not read the objects (exit $status):" >&2
-    cat "$out" >&2
+    cat "$out" "$err" >&2
     exit 2
 fi
 grep 'canary caught' "$out"
