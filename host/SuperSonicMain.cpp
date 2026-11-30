@@ -125,6 +125,13 @@ int main(int argc, char* argv[]) {
         log(!s.empty() && s[0] == '\x01' ? s.substr(1) : s);
     });
 
+    // --render-on-request: call Commands::runPending() on the rendering thread before each rendered block, instead
+    // of on the Commands worker thread (Work::Host below). A file command such as /b_allocRead or /d_load sent
+    // before /clockwork/render then finishes before that render's first block, on every run. `front` is set below,
+    // before the transport starts, so it is set before any client can send /clockwork/render.
+    if (o.renderOnRequest)
+        o.cfg.beforeRenderedBlock = [&front] { if (front) front->runPending(); };
+
 #if CLOCKWORK_HAS_PLUGIN_TRACKS
     // The tracks' lanes, reserved by the engine as it boots: they are laid
     // out when memory is. The plugins live in the bridge process the engine
@@ -142,7 +149,8 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    theFront = std::make_unique<supersonic::Commands>(engine.newClient(), transport);
+    theFront = std::make_unique<supersonic::Commands>(engine.newClient(), transport,
+        o.renderOnRequest ? supersonic::Commands::Work::Host : supersonic::Commands::Work::Own);
     theFront->setSummary(bannerSummary(identity));
     theFront->setQuit([] { requestShutdown(); });   // scsynth's /quit ends the server
     front = theFront.get();
@@ -157,7 +165,11 @@ int main(int argc, char* argv[]) {
 
     // scsynth's -D: the synthdef directory, loaded before the transport starts,
     // so a client's first /s_new finds what is there.
-    if (o.loadDefinitionsAtBoot) {
+    // With --render-on-request nothing renders until a client sends /clockwork/render, so a load started here would
+    // never finish. Skip it: the client sends /d_loadDir and calls /clockwork/render until /done arrives.
+    if (o.loadDefinitionsAtBoot && o.renderOnRequest)
+        log("synthdefs: not loaded at boot with --render-on-request; send /d_loadDir, then /clockwork/render until /done arrives");
+    if (o.loadDefinitionsAtBoot && !o.renderOnRequest) {
         for (const std::string& dir : scsynth_synthdef_directories()) {
             std::string why;
             if (theFront->loadDefinitions(dir, &why)) log("synthdefs: loaded " + dir);

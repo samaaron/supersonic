@@ -45,6 +45,11 @@ struct Options {
     std::string shmEndpoint;              // derived from -u when not given
     bool        shmCommands = false;
     bool        headless = false;
+    // --render-on-request: open no audio device and start no timer. The engine renders only when a client sends
+    // "/clockwork/render <frames>", and the clock counts rendered frames, so the same commands give the same audio
+    // on any machine at any load (tests). SuperSonicMain runs file commands (/b_allocRead, /d_load, ...) just
+    // before each rendered block.
+    bool        renderOnRequest = false;
     // The per-boot secret every command port and the attach endpoint ask a
     // client for (clockwork_comms_secret.h): read from stdin by readSecret.
     std::unique_ptr<ClockworkCommsSecret, void (*)(ClockworkCommsSecret*)> secret { nullptr, &clockwork_comms_secret_free };

@@ -133,6 +133,10 @@ std::string usage(const char* productName) {
         "                      \\\\.\\pipe\\clockwork-shm-<port> on Windows)\n"
         "\n"
         "  --headless   No audio device; timer-driven render (CI/tests)\n"
+        "  --render-on-request  No audio device and no timer. Renders only when a\n"
+        "               client sends /clockwork/render <frames>; the clock counts\n"
+        "               rendered frames, so the same commands give the same audio\n"
+        "               on any machine (tests)\n"
         "\n"
         "An unknown flag is reported in the log and skipped.\n\n";
 }
@@ -238,6 +242,8 @@ bool parseArgs(int argc, char* const argv[], Options& o, std::string* err) {
         // No audio device: the HeadlessDriver renders on a timer thread, so
         // OSC still drains and replies flow — for CI and the transport harness.
         if (std::strcmp(arg, "--headless") == 0) { o.headless = true; continue; }
+        // Sets Config::manualAudioPump and Config::freewheelClock below (see Options::renderOnRequest).
+        if (std::strcmp(arg, "--render-on-request") == 0) { o.renderOnRequest = true; continue; }
 
         // Every known long flag continues above, so a "--" arg reaching here
         // is unknown. Reported rather than skipped: a dropped option reads as
@@ -335,6 +341,11 @@ bool parseArgs(int argc, char* const argv[], Options& o, std::string* err) {
     if (cfg.shmSegment && o.shmEndpoint.empty())
         o.shmEndpoint = shm_attach::default_endpoint(static_cast<unsigned>(o.shmPort));
     cfg.headless    = o.headless;
+    // With manualAudioPump the engine opens no device and starts no timer: it renders only when a client sends
+    // /clockwork/render. With freewheelClock the clock counts rendered frames instead of reading the wall clock.
+    // SuperSonicMain sets beforeRenderedBlock to call Commands::runPending().
+    cfg.manualAudioPump = o.renderOnRequest;
+    cfg.freewheelClock  = o.renderOnRequest;
     cfg.shmCommands = o.shmCommands;
     cfg.assetsBytes  = static_cast<size_t>(assetsMb) * 1024u * 1024u;
 

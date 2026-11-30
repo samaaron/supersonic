@@ -272,8 +272,19 @@ TEST_CASE("host usage: every flag the parser knows is in the help text", "[host]
     for (const char* flag : { "-u", "-S", "-Z", "-z", "-i", "-o", "-n", "-b", "-a", "-c", "-m", "-w", "-B", "-H",
                               "--default-bpm", "--app-name", "--audio-driver", "--tcp", "--uds",
                               "--pipe", "--shm-commands", "--assets-mb", "--shm-endpoint",
-                              "--headless", "--list-devices" })
+                              "--headless", "--render-on-request", "--list-devices" })
         CHECK(u.find(flag) != std::string::npos);
+}
+
+TEST_CASE("host args: --render-on-request sets Config::manualAudioPump and Config::freewheelClock", "[host][args]") {
+    const Options o = parse({ "--render-on-request", "--tcp", "4101" });
+    CHECK(o.renderOnRequest);
+    CHECK(o.cfg.manualAudioPump);   // no device and no timer: renders only for /clockwork/render
+    CHECK(o.cfg.freewheelClock);    // the clock counts rendered frames instead of reading the wall clock
+    const Options dflt = parse({ "--tcp", "4102" });
+    CHECK_FALSE(dflt.renderOnRequest);
+    CHECK_FALSE(dflt.cfg.manualAudioPump);
+    CHECK_FALSE(dflt.cfg.freewheelClock);
 }
 
 #ifndef _WIN32
