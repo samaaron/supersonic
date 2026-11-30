@@ -101,8 +101,11 @@ jobs:
             name: macos-x64
           - os: windows-latest
             name: windows-x64
-          # - os: windows-arm64        # temporarily disabled — runner queue too slow
-          #   name: windows-arm64
+          # GitHub's hosted Windows on Arm runner. Added on 13 Mar 2026 as
+          # windows-arm64, a label no hosted runner answers to, and commented
+          # out the same day for a queue that never moved; it never ran.
+          - os: windows-11-arm
+            name: windows-arm64
 
     runs-on: ${{ matrix.os }}
     name: native-${{ matrix.name }}
