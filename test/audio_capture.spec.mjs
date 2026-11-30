@@ -747,8 +747,22 @@ test.describe("OSC Bundle Timing", () => {
     expect(result.absTimingErrorMs).toBeLessThan(5);
   });
 
-  test("immediate bundle (timetag 1) executes immediately", async ({ page, sonicConfig }) => {
+  // sendOSC writes a bundle with timetag 1 straight into the IN ring, and the
+  // engine plays it in the first block it starts after the write. So the
+  // sound starts no earlier than the captured frame count just before
+  // sendOSC, and within two blocks of the count just after it: the block
+  // being rendered when the send returned, then the one that plays it. Both
+  // counts are the audio thread's, so a pause of the page's thread around the
+  // send widens the window instead of reading as latency. (From January to
+  // 29 Nov 2026 this measured from startCapture() against 10 ms, then 20 ms
+  // "for slower CI envs": a pause of the page's thread on a busy runner read
+  // as latency. On a quiet machine the sound starts 130 frames in, one block
+  // and two frames, every time.)
+  test("immediate bundle (timetag 1) sounds within two blocks of being sent", async ({ page, sonicConfig }) => {
     await page.goto("/test/harness.html");
+
+    const BLOCK = 128;           // an AudioWorklet render quantum
+    const ATTACK_FRAMES = 8;     // the beep's first samples are below the threshold below
 
     const result = await page.evaluate(
       async (config) => {
@@ -766,15 +780,18 @@ test.describe("OSC Bundle Timing", () => {
         ]);
 
         sonic.startCapture();
+        const before = sonic.getCaptureFrames();
         sonic.sendOSC(immediateBundle);
+        const after = sonic.getCaptureFrames();
 
-        // Wait a short time
-        await new Promise((r) => setTimeout(r, 100));
+        // Wait until the capture holds a block past the latest the sound can
+        // start, counted in captured frames, not wall-clock time.
+        const enough = after + 3 * config.block + config.attackFrames;
+        while (sonic.getCaptureFrames() < enough) await new Promise((r) => setTimeout(r, 5));
 
         const captured = sonic.stopCapture();
         await sonic.send("/n_free", 1000);
 
-        // Find first non-zero sample
         let firstNonZero = -1;
         for (let i = 0; i < captured.left.length; i++) {
           if (Math.abs(captured.left[i]) > 0.001) {
@@ -783,20 +800,13 @@ test.describe("OSC Bundle Timing", () => {
           }
         }
 
-        const latencyMs = (firstNonZero / captured.sampleRate) * 1000;
-
-        return {
-          firstNonZeroSample: firstNonZero,
-          latencyMs,
-          hasAudio: firstNonZero > 0,
-        };
+        return { before, after, firstNonZero };
       },
-      { sonic: sonicConfig, helpers: AUDIO_HELPERS }
+      { sonic: sonicConfig, helpers: AUDIO_HELPERS, block: BLOCK, attackFrames: ATTACK_FRAMES }
     );
 
-    expect(result.hasAudio).toBe(true);
-    // Immediate bundle should start within 20ms (direct SAB write bypasses prescheduler)
-    expect(result.latencyMs).toBeLessThan(20);
+    expect(result.firstNonZero).toBeGreaterThanOrEqual(result.before);
+    expect(result.firstNonZero - result.after).toBeLessThanOrEqual(2 * BLOCK + ATTACK_FRAMES);
   });
 
   test("past timetag bundle executes immediately", async ({ page, sonicConfig }) => {
