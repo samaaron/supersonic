@@ -34,6 +34,7 @@ import type {
   UUID,
   NodeID,
   RingBufferUsage,
+  AudioSource,
 } from './supersonic';
 import { SuperSonic, OscChannel, osc } from './supersonic';
 
@@ -357,6 +358,15 @@ sonic.on('reload:complete', (data) => {
 sonic.on('audiocontext:statechange', (data) => {
   expectType<AudioContextState>(data.state);
 });
+
+// getAudioSource() and the audio:source event use the values native sends in /clockwork/audio/source
+expectType<AudioSource>(sonic.getAudioSource());
+expectType<'device' | 'timer' | 'requests' | 'none'>(sonic.getAudioSource());
+sonic.on('audio:source', (data) => {
+  expectType<AudioSource>(data.source);
+  expectType<AudioSource>(data.previous);
+});
+expectNotAssignable<AudioSource>('running');
 
 // loading events
 sonic.on('loading:start', (data) => {

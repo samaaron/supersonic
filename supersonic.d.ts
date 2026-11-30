@@ -210,6 +210,13 @@ export interface ActivityLineConfig {
 export type EngineState = 'stopped' | 'booting' | 'running' | 'restarting' | 'error';
 
 /**
+ * Whether audio is being rendered, and by what: the values native sends in `/clockwork/audio/source`. On the web,
+ * `getAudioSource()` returns `'device'`, `'none'` or `'requests'`; `'timer'` is only sent by a native engine
+ * started with `--headless`.
+ */
+export type AudioSource = 'device' | 'timer' | 'requests' | 'none';
+
+/**
  * Options for the SuperSonic constructor.
  *
  * SuperSonic needs to know where its files are: `baseURL`, or else
@@ -1099,6 +1106,9 @@ export interface SuperSonicEventMap {
   /** The engine's state changed (see `getEngineState()`), as native sends `/clockwork/statechange`. `error` is set on `'error'`. */
   'statechange': (data: { state: EngineState; previous: EngineState; reason: string; error?: Error }) => void;
 
+  /** The value of `getAudioSource()` changed, for example to `'none'` when the AudioContext is suspended and back to `'device'` when it runs again. */
+  'audio:source': (data: { source: AudioSource; previous: AudioSource }) => void;
+
   /** AudioContext state changed. State is one of: `'running'`, `'suspended'`, `'closed'`, or `'interrupted'`. */
   'audiocontext:statechange': (data: { state: AudioContextState }) => void;
 
@@ -1740,7 +1750,7 @@ export class SuperSonic {
    * One of:
    *   - `'stopped'` — before `init()` or after `shutdown()`/`destroy()`.
    *   - `'booting'` — while `init()` is in progress.
-   *   - `'running'` — up. Whether the audio itself is running is the AudioContext's (see the `audiocontext:*` events).
+   *   - `'running'` — up. Whether audio is being rendered is reported separately by `getAudioSource()`.
    *   - `'restarting'` — while `reload()` rebuilds the worklet and engine.
    *   - `'error'` — the last `init()` or `reload()` failed; `init()` or `reset()` tries again.
    *
@@ -1748,6 +1758,19 @@ export class SuperSonic {
    * `statechange`.
    */
   getEngineState(): EngineState;
+
+  /**
+   * Returns whether audio is being rendered, and by what. The values are the ones a native engine sends in
+   * `/clockwork/audio/source`:
+   *   - `'device'` — the AudioContext is running.
+   *   - `'none'` — the AudioContext is suspended or interrupted (the browser has not let it start yet, or a call
+   *     or another app has taken the audio), or there is no AudioContext.
+   *   - `'requests'` — an OfflineAudioContext, which renders only when `startRendering()` is called.
+   *
+   * Every change is emitted as `'audio:source'` `{ source, previous }`. A host can use this to show "no audio" with
+   * the same code on web and native.
+   */
+  getAudioSource(): AudioSource;
 
   // ──────────────────────────────────────────────────────────────────────────
   // OSC Messaging
