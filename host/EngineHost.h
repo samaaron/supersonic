@@ -50,6 +50,12 @@ struct Options {
     // on any machine at any load (tests). SuperSonicMain runs file commands (/b_allocRead, /d_load, ...) just
     // before each rendered block.
     bool        renderOnRequest = false;
+    // --exit-when-stdin-closes: once the secret is read, keep reading stdin and shut down when it ends. A launcher
+    // that owns this process's life (Sonic Pi's daemon) keeps its end of the pipe open and closes it to stop the
+    // server, which then closes its audio device as on /quit; and if the launcher itself ends, by a crash or a
+    // kill, the system closes the pipe and the server stops too. Off by default: a launcher that writes the secret
+    // and closes stdin (a shell, a test) must not stop the server by doing so.
+    bool        exitWhenStdinCloses = false;
     // The per-boot secret every command port and the attach endpoint ask a
     // client for (clockwork_comms_secret.h): read from stdin by readSecret.
     std::unique_ptr<ClockworkCommsSecret, void (*)(ClockworkCommsSecret*)> secret { nullptr, &clockwork_comms_secret_free };
@@ -74,6 +80,10 @@ bool parseArgs(int argc, char* const argv[], Options& out, std::string* err);
 // The secret from `in` (the process's stdin): one line of 64 hex digits.
 // False, with `err`, for anything else; a transport does not start without it.
 bool readSecret(Options& out, FILE* in, std::string* err);
+
+// For --exit-when-stdin-closes: reads `in` to its end on a thread of its own, discarding what it reads, then calls
+// `closed`. The thread is never joined, so the process may end while it waits.
+void watchForClose(FILE* in, std::function<void()> closed);
 
 // The command transport, chosen from the options and wired to `ingest` —
 // the caller's function, so a product may stand in front of the engine.

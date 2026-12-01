@@ -14,12 +14,20 @@
 #include "OscTestUtils.h"
 #include "TestSecret.h"
 
+#include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifdef _WIN32
+#  include <fcntl.h>
+#  include <io.h>
+#endif
 
 #ifndef _WIN32
 #  include <arpa/inet.h>
@@ -272,7 +280,7 @@ TEST_CASE("host usage: every flag the parser knows is in the help text", "[host]
     for (const char* flag : { "-u", "-S", "-Z", "-z", "-i", "-o", "-n", "-b", "-a", "-c", "-m", "-w", "-B", "-H",
                               "--default-bpm", "--app-name", "--audio-driver", "--tcp", "--uds",
                               "--pipe", "--shm-commands", "--assets-mb", "--shm-endpoint",
-                              "--headless", "--render-on-request", "--list-devices" })
+                              "--headless", "--render-on-request", "--exit-when-stdin-closes", "--list-devices" })
         CHECK(u.find(flag) != std::string::npos);
 }
 
@@ -285,6 +293,44 @@ TEST_CASE("host args: --render-on-request sets Config::manualAudioPump and Confi
     CHECK_FALSE(dflt.renderOnRequest);
     CHECK_FALSE(dflt.cfg.manualAudioPump);
     CHECK_FALSE(dflt.cfg.freewheelClock);
+}
+
+TEST_CASE("host args: --exit-when-stdin-closes is off unless asked for", "[host][args]") {
+    CHECK(parse({ "--exit-when-stdin-closes", "--tcp", "4103" }).exitWhenStdinCloses);
+    CHECK_FALSE(parse({ "--tcp", "4104" }).exitWhenStdinCloses);
+}
+
+// The launcher's end of a pipe, and this host's stdin at the other: what watchForClose reads is ignored, and only
+// the end of it counts.
+TEST_CASE("host: watchForClose calls back when its input ends, and not before", "[host]") {
+    int fds[2];
+#ifdef _WIN32
+    REQUIRE(_pipe(fds, 4096, _O_BINARY) == 0);
+    FILE* in = _fdopen(fds[0], "rb");
+    auto writeEnd = [&](const char* d, unsigned n) { return _write(fds[1], d, n) == static_cast<int>(n); };
+    auto closeEnd = [&] { _close(fds[1]); };
+#else
+    REQUIRE(pipe(fds) == 0);
+    FILE* in = fdopen(fds[0], "rb");
+    auto writeEnd = [&](const char* d, unsigned n) { return write(fds[1], d, n) == static_cast<ssize_t>(n); };
+    auto closeEnd = [&] { close(fds[1]); };
+#endif
+    REQUIRE(in);
+    // shared with the watcher's thread, which is never joined
+    auto closed = std::make_shared<std::atomic<bool>>(false);
+    supersonic_host::watchForClose(in, [closed] { closed->store(true); });
+
+    const char more[] = "anything a launcher writes after the secret\n";
+    REQUIRE(writeEnd(more, sizeof more - 1));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    CHECK_FALSE(closed->load());
+
+    closeEnd();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!closed->load() && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(closed->load());
+    if (closed->load()) std::fclose(in);   // the watcher has stopped reading it
 }
 
 #ifndef _WIN32

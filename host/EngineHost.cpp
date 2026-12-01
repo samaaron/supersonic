@@ -137,6 +137,9 @@ std::string usage(const char* productName) {
         "               client sends /clockwork/render <frames>; the clock counts\n"
         "               rendered frames, so the same commands give the same audio\n"
         "               on any machine (tests)\n"
+        "  --exit-when-stdin-closes  Shut down, as on /quit, when stdin ends: for\n"
+        "               a launcher that keeps its end of the pipe open while the\n"
+        "               server should run\n"
         "\n"
         "An unknown flag is reported in the log and skipped.\n\n";
 }
@@ -244,6 +247,7 @@ bool parseArgs(int argc, char* const argv[], Options& o, std::string* err) {
         if (std::strcmp(arg, "--headless") == 0) { o.headless = true; continue; }
         // Sets Config::manualAudioPump and Config::freewheelClock below (see Options::renderOnRequest).
         if (std::strcmp(arg, "--render-on-request") == 0) { o.renderOnRequest = true; continue; }
+        if (std::strcmp(arg, "--exit-when-stdin-closes") == 0) { o.exitWhenStdinCloses = true; continue; }
 
         // Every known long flag continues above, so a "--" arg reaching here
         // is unknown. Reported rather than skipped: a dropped option reads as
@@ -480,6 +484,16 @@ bool serveSegment(shm_attach::server& server, ClockworkEngine& engine, const Opt
     }
     log("ERROR: shared-memory attach endpoint: " + err);
     return false;
+}
+
+// fread returns 0 at the end of the input and on an error alike, and either means the launcher's end is gone: on
+// Windows a pipe whose writer has closed it reads as an error (ERROR_BROKEN_PIPE), elsewhere as the end.
+void watchForClose(FILE* in, std::function<void()> closed) {
+    std::thread([in, closed = std::move(closed)] {
+        char discard[256];
+        while (std::fread(discard, 1, sizeof discard, in) > 0) {}
+        closed();
+    }).detach();
 }
 
 // ── Signals ──────────────────────────────────────────────────────────────────

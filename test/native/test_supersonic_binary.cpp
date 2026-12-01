@@ -106,9 +106,12 @@ std::vector<uint8_t> authFrame() {
 // can read.
 struct Process {
     pid_t pid = -1;
+    int stdinFd = -1;   // the launcher's end of the child's stdin, while it is kept open
     std::string log;
-    ~Process() { kill(SIGKILL); }
-    void start(const std::vector<std::string>& args) {
+    ~Process() { closeStdin(); kill(SIGKILL); }
+    // keepStdin: write the secret and keep the pipe open, as Sonic Pi's daemon does with --exit-when-stdin-closes,
+    // until closeStdin. Its end is close-on-exec, so no other child holds a copy and keeps the pipe from ending.
+    void start(const std::vector<std::string>& args, bool keepStdin = false) {
         log = logPath();
         std::vector<std::string> all = { SUPERSONIC_BINARY };
         all.insert(all.end(), args.begin(), args.end());
@@ -131,8 +134,10 @@ struct Process {
         close(in[0]);
         const std::string line = secretLine();
         REQUIRE(write(in[1], line.data(), line.size()) == static_cast<ssize_t>(line.size()));
-        close(in[1]);
+        if (keepStdin) { fcntl(in[1], F_SETFD, FD_CLOEXEC); stdinFd = in[1]; }
+        else close(in[1]);
     }
+    void closeStdin() { if (stdinFd >= 0) { close(stdinFd); stdinFd = -1; } }
     // Sends the signal; returns the exit status, or -1 if it did not exit in time.
     int kill(int sig, int timeoutMs = 10000) {
         if (pid <= 0) return -1;
@@ -417,6 +422,28 @@ TEST_CASE("the SuperSonic binary: /quit answers /done and the server shuts down 
     c.send(osc_test::message("/quit"));
     CHECK(c.expect("/done").argString(0) == "/quit");
     CHECK(p.kill(0, 10000) == 0);   // signal 0: only waits for it to end by itself
+    CHECK(p.logText().find("shutting down") != std::string::npos);
+    std::filesystem::remove(p.log);
+}
+
+// The other cases close stdin straight after the secret, as a shell or a test does, and the server stays up: without
+// the flag, the end of stdin means nothing.
+TEST_CASE("the SuperSonic binary: with --exit-when-stdin-closes it runs while its stdin is open, and shuts down "
+          "cleanly when its launcher closes it",
+          "[binary][rt]") {
+    REQUIRE(std::filesystem::exists(SUPERSONIC_BINARY));
+    const int tcpPort = freePort(SOCK_STREAM);
+    Process p;
+    p.start({ "--headless", "-u", "0", "--tcp", std::to_string(tcpPort), "-B", "127.0.0.1", "--exit-when-stdin-closes" },
+            /*keepStdin*/ true);
+    Client c;
+    REQUIRE(c.connectWithin(tcpPort, 20000));
+    c.send(osc_test::message("/sync", 7));
+    CHECK(c.expect("/synced").argInt(0) == 7);   // up and answering, its stdin still open
+
+    p.closeStdin();
+    CHECK(p.kill(0, 10000) == 0);   // signal 0: only waits for it to end by itself
+    CHECK(p.logText().find("stdin closed") != std::string::npos);
     CHECK(p.logText().find("shutting down") != std::string::npos);
     std::filesystem::remove(p.log);
 }

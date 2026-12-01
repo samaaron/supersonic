@@ -76,6 +76,8 @@ int main(int argc, char* argv[]) {
     for (const auto& w : o.warnings) log(w);
     // The launcher's secret, before anything listens: no secret, no ports.
     if (!readSecret(o, stdin, &err)) { log("ERROR: " + err); return 1; }
+    if (o.exitWhenStdinCloses)
+        watchForClose(stdin, [log] { log("stdin closed"); requestShutdown(); });
 #ifdef __APPLE__
     const std::string micStatus = applyMicPermissionGuard(o);
 #endif
