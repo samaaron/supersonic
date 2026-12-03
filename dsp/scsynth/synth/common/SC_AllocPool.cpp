@@ -256,13 +256,17 @@ size_t AllocPool::TotalFree() {
 }
 
 size_t AllocPool::LargestFreeChunk() {
-    int word = 0;
+    // SuperSonic: with the pool full, no bin holds a chunk and no bit is set; the search below would start at the bin
+    // before mBins[0], outside the pool.
+    int word = -1;
     for (int i = 3; i >= 0; --i) {
         if (mBinBlocks[i]) {
             word = i;
             break;
         }
     }
+    if (word < 0)
+        return 0;
     int binBits = (int)mBinBlocks[word];
     int bitPosition = NUMBITS(binBits) - 1;
     int index = (word << 5) + bitPosition;

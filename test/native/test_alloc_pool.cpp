@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -69,4 +70,22 @@ TEST_CASE("AllocPool: every block starts on the widest vector load", "[alloc_poo
     }
     for (void* block : held)
         pool.Free(block);
+}
+
+// /rtMemoryStatus reports the pool's largest free chunk. With the pool full no
+// bin holds a chunk, and the search began at the bin below the first, outside
+// the pool (upstream too).
+TEST_CASE("AllocPool: a full pool's largest free chunk is 0", "[alloc_pool]") {
+    auto pool = std::make_unique<AllocPool>(newArea, freeArea, nullptr, kPoolSize, 0);
+    std::vector<void*> held;
+    for (size_t size = kPoolSize; size > 0; size /= 2)
+        while (void* block = pool->Alloc(size))
+            held.push_back(block);
+    REQUIRE(pool->TotalFree() == 0);
+
+    CHECK(pool->LargestFreeChunk() == 0);
+
+    for (void* block : held)
+        pool->Free(block);
+    CHECK(pool->LargestFreeChunk() >= kPoolSize / 2);
 }

@@ -368,6 +368,7 @@ Keep these when merging; each is also a candidate to send upstream.
 - `LocalIn` and `LocalOut` take any number of inputs: upstream asserts one per channel, at least one. With none, nothing is read or written, and a default with no input reads as 0.
 - `Graph_Dtor`'s check that every local buffer was released prints the slot it names; upstream's format has a `%d` and no argument for it.
 - `OSC_IsBundle` (`SC_OSC.h`), the one test for a bundle, compares the eight bytes `#bundle\0`. Upstream's `checkIfBundle` read them as `int32`s from a pointer that need not be aligned for that.
+- `AllocPool::LargestFreeChunk` (`/rtMemoryStatus`): with the pool full no bin is marked, and the search began at the bin before the first, outside the pool. It answers 0.
 
 ---
 
