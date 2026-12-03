@@ -18,11 +18,6 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-
-#ifdef _WIN32
-#    include "SC_Win32Utils.h"
-#endif
-
 #include "clz.h"
 #include "SC_Graph.h"
 #include "SC_GraphDef.h"
@@ -34,7 +29,6 @@
 #include "SC_WorldOptions.h"
 #include "ReadWriteMacros.h"
 #include "SC_Prototypes.h"
-#include "SC_CoreAudio.h"
 #include "SC_Errors.h"
 
 #include <cassert>
@@ -143,6 +137,17 @@ void ReadName(const char*& buffer, const char* end, int32* name) {
     readData(buffer, end, (char*)name, namelen);
 }
 
+void SkipName(const char*& buffer, const char* end) {
+    uint32 namelen = readUInt8(buffer, end);
+    if (namelen >= kSCNameByteLen) {
+        std::ostringstream os;
+        os << "name too long (> " << kSCNameByteLen - 1 << " chars): " << std::string(buffer, namelen);
+        throw std::runtime_error(os.str());
+    }
+    checkBufferSpace(buffer, end, namelen);
+    buffer += namelen;
+}
+
 void ReadNodeDefName(const char*& buffer, const char* end, int32* name) {
     uint32 namelen = readUInt8(buffer, end);
     if (namelen >= kSCNodeDefNameByteLen) {
@@ -207,10 +212,7 @@ void UnitSpec_Read(World* inWorld, UnitSpec* inUnitSpec, const char*& buffer, co
         OutputSpec_Read(inUnitSpec->mOutputSpec + i, buffer, end);
     }
     uint64 numPorts = inUnitSpec->mNumInputs + inUnitSpec->mNumOutputs;
-    // Pointer-align so consecutive Units in the bump-allocated graph block
-    // stay aligned (see SC_UnitDef.cpp).
-    size_t raw = inUnitSpec->mUnitDef->mAllocSize + numPorts * (sizeof(Wire*) + sizeof(float*));
-    inUnitSpec->mAllocSize = sc_align_up(raw, alignof(void*));
+    inUnitSpec->mAllocSize = inUnitSpec->mUnitDef->mAllocSize + numPorts * (sizeof(Wire*) + sizeof(float*));
 }
 
 GraphDef* GraphDef_Read(World* inWorld, const char*& buffer, const char* end, GraphDef* inList, int32 inVersion);
@@ -227,8 +229,11 @@ GraphDef* GraphDefLib_Read(World* inWorld, const char* buffer, size_t size, Grap
     if (version > 3)
         throw std::runtime_error("version " + std::to_string(version) + " not supported");
 
-    uint32 numDefs = readInt16_be(buffer, end);
-    if (version > 2) {
+    int32 numDefs = readInt16_be(buffer, end);
+    if (numDefs < 0)
+        throw std::runtime_error("bad synthdef count " + std::to_string(numDefs));
+
+    if (version >= 3) {
         // in version 3, every synth definition starts with a size field (int32) that tells
         // the size of the entire definition in bytes (including the size field itself).
         // NB: GraphDef_Read() might not read all the fields so we must explicitly set
@@ -254,24 +259,30 @@ GraphDef* GraphDefLib_Read(World* inWorld, const char* buffer, size_t size, Grap
     return inList;
 }
 
-
-void ChooseMulAddFunc(GraphDef* graphDef, UnitSpec* unitSpec);
 void DoBufferColoring(World* inWorld, GraphDef* inGraphDef);
 
-void GraphDef_ReadVariant(World* inWorld, const char*& buffer, const char* end, GraphDef* inGraphDef,
-                          GraphDef* inVariant) {
-    memcpy(inVariant, inGraphDef, sizeof(GraphDef));
+void GraphDef_ReadVariant(World* inWorld, const char*& buffer, const char* end, const GraphDef& inGraphDef,
+                          GraphDef& inVariant) {
+    memcpy(&inVariant, &inGraphDef, sizeof(GraphDef));
 
-    inVariant->mNumVariants = 0;
-    inVariant->mVariants = nullptr;
+    inVariant.mNumVariants = 0;
+    inVariant.mVariants = nullptr;
 
-    ReadName(buffer, end, inVariant->mNodeDef.mName);
-    inVariant->mNodeDef.mHash = Hash(inVariant->mNodeDef.mName);
+    ReadName(buffer, end, inVariant.mNodeDef.mName);
+    inVariant.mNodeDef.mHash = Hash(inVariant.mNodeDef.mName);
 
-    inVariant->mInitialControlValues = guest_new_array<float32>(inWorld, inGraphDef->mNumControls);
-    for (uint32 i = 0; i < inGraphDef->mNumControls; ++i) {
-        inVariant->mInitialControlValues[i] = readFloat_be(buffer, end);
+    inVariant.mInitialControlValues = guest_new_array<float32>(inWorld, inGraphDef.mNumControls);
+    for (uint32 i = 0; i < inGraphDef.mNumControls; ++i) {
+        inVariant.mInitialControlValues[i] = readFloat_be(buffer, end);
     }
+}
+
+void GraphDef_SkipVariant(const char*& buffer, const char* end, const GraphDef& inGraphDef) {
+    SkipName(buffer, end);
+
+    const size_t controlSize = inGraphDef.mNumControls * sizeof(float);
+    checkBufferSpace(buffer, end, controlSize);
+    buffer += controlSize;
 }
 
 
@@ -329,28 +340,42 @@ inline static void calcParamSpecs(World* inWorld, GraphDef* graphDef, const char
     }
 }
 
-// The GraphDef block is bump-allocated as a sequence of sub-arrays (Wires,
-// Unit*, controls, float*, ints, …). Each sub-array starts on kSCVectorAlign:
-// at least pointer-aligned, since a section of N×4-byte ints would otherwise
-// leave the bump pointer 4-aligned and misalign the next section's 8-byte
-// pointers, and the wires' single values start on a vector load.
 static void GraphDef_SetAllocSizes(GraphDef* graphDef) {
-    constexpr size_t a = kSCVectorAlign;
-    graphDef->mWiresAllocSize           = sc_align_up(graphDef->mNumWires     * sizeof(Wire),    a);
-    graphDef->mUnitsAllocSize           = sc_align_up(graphDef->mNumUnitSpecs * sizeof(Unit*),   a);
-    graphDef->mCalcUnitsAllocSize       = sc_align_up(graphDef->mNumCalcUnits * sizeof(Unit*),   a);
-    graphDef->mControlAllocSize         = sc_align_up(graphDef->mNumControls  * sizeof(float),   a);
-    graphDef->mMapControlsAllocSize     = sc_align_up(graphDef->mNumControls  * sizeof(float*),  a);
-    graphDef->mMapControlRatesAllocSize = sc_align_up(graphDef->mNumControls  * sizeof(int),     a);
-    graphDef->mAudioMapBusOffsetSize    = sc_align_up(graphDef->mNumControls  * sizeof(int32),   a);
+    // SuperSonic: a Wire is aligned to kSCVectorAlign (SC_Wire.h), wider than the pointers before it.
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumWires * sizeof(Wire) + alignof(Wire);
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumUnitSpecs * sizeof(Unit*);
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumCalcUnits * sizeof(Unit*);
 
-    graphDef->mNodeDef.mAllocSize += graphDef->mWiresAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mUnitsAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mCalcUnitsAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mControlAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mMapControlsAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mMapControlRatesAllocSize;
-    graphDef->mNodeDef.mAllocSize += graphDef->mAudioMapBusOffsetSize;
+    // float* mControls + int32* mControlRates + int32* mAudioBusOffset + float** mMapControls
+    size_t controlAllocSize = sizeof(float) + 2 * sizeof(int32) + sizeof(float*);
+    // mMapControls may need to be aligned!
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumControls * controlAllocSize + alignof(float*);
+
+    if (graphDef->mMaybeResampleOrReblock) {
+        // The rates may need to be aligned!
+        graphDef->mNodeDef.mAllocSize += sizeof(Rate) * 2 + alignof(Rate);
+    }
+
+    // The SndBufs may need to be aligned! See Graph_Ctor().
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumLocalSndBufs * sizeof(SndBuf) + alignof(SndBuf);
+
+    // NOTE: the local audio bus channels themselves can only be allocated in Graph_Ctor()
+    // once we know the actual Graph block size.
+
+    // The local audio bus touched array may need to be aligned!
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumLocalAudioBusChannels * sizeof(int64) + alignof(int64);
+
+    // The control bus channels can be allocated statically.
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumLocalControlBusChannels * sizeof(float);
+
+    // The local control bus touched array might need to be aligned!
+    graphDef->mNodeDef.mAllocSize += graphDef->mNumLocalControlBusChannels * sizeof(int64) + alignof(int64);
+
+    // The actual Units
+    for (int i = 0; i < graphDef->mNumUnitSpecs; ++i) {
+        // The Unit may need to be aligned!
+        graphDef->mNodeDef.mAllocSize += graphDef->mUnitSpecs[i].mAllocSize + alignof(Unit);
+    }
 }
 
 
@@ -395,7 +420,7 @@ GraphDef* GraphDef_Read(World* inWorld, const char*& buffer, const char* end, Gr
 
     graphDef->mOriginal = graphDef.get();
 
-    graphDef->mNodeDef.mAllocSize = kSCGraphHeaderSize;
+    graphDef->mNodeDef.mAllocSize = sizeof(Graph);
 
     memcpy(graphDef->mNodeDef.mName, name, kSCNodeDefNameByteLen);
 
@@ -449,62 +474,89 @@ GraphDef* GraphDef_Read(World* inWorld, const char*& buffer, const char* end, Gr
         // increment mNumUnitSpecs after every successful call to UnitSpec_Read() so that we
         // can safely call GraphDef_Free() when we catch an exception.
         graphDef->mNumUnitSpecs++;
-        graphDef->mNodeDef.mAllocSize += unitSpec->mAllocSize;
         graphDef->mNumWires += unitSpec->mNumOutputs;
     }
 
     CheckInputSpecs(inWorld, graphDef.get());
     DoBufferColoring(inWorld, graphDef.get());
 
-    GraphDef_SetAllocSizes(graphDef.get());
-
+    // we cannot create the variants yet because we have not read all GraphDef members.
+    // instead we store the begin and end of the variant data, so we can read it later.
+    int32 numVariants = 0;
+    const char* variantDataBegin = nullptr;
+    const char* variantDataEnd = nullptr;
     if (inVersion >= 1) {
-        // A variant is its name's length byte and a value for every control at the least.
-        const uint16 claimedVariants = readInt16_be(buffer, end);
-        uint32 numVariants =
-            checkArrayCount(inWorld, claimedVariants, buffer, end, 1 + sizeof(float32) * graphDef->mNumControls,
-                            "variants");
-        if (numVariants > 0) {
-            graphDef->mVariants = guest_new_array<GraphDef>(inWorld, numVariants);
-            for (uint32 i = 0; i < numVariants; ++i) {
-                GraphDef_ReadVariant(inWorld, buffer, end, graphDef.get(), graphDef->mVariants + i);
-                // increment mNumVariants after every successful call to GraphDef_ReadVariant()
-                // so that we can safely call GraphDef_Free() when we catch an exception.
-                graphDef->mNumVariants++;
-            }
+        numVariants = readInt16_be(buffer, end);
+        if (numVariants < 0) {
+            throw std::runtime_error("bad variant count " + std::to_string(numVariants));
         }
+        // skip variant data (if any)
+        variantDataBegin = buffer;
+        for (int i = 0; i < numVariants; ++i) {
+            GraphDef_SkipVariant(buffer, end, *graphDef);
+        }
+        variantDataEnd = buffer;
     }
 
-    if (inVersion > 2) {
+    if (inVersion >= 3) {
         // reblock
         graphDef->mBlockSize = readInt32_be(buffer, end);
         graphDef->mBlockSizeIndex = readInt32_be(buffer, end);
+        // did the user provide a fixed (non-default) block size or assign a control?
+        if (graphDef->mBlockSize != 0) {
+            graphDef->mMaybeResampleOrReblock = true;
+        }
         // resample
         graphDef->mResampleFactor = readFloat_be(buffer, end);
         graphDef->mResampleIndex = readInt32_be(buffer, end);
+        // did the user provide a fixed (non-default) resample factor or assign a control?
+        if (graphDef->mResampleFactor != 1.0 && graphDef->mResampleFactor != 0.0) {
+            graphDef->mMaybeResampleOrReblock = true;
+        }
+
+        // local SndBufs
+        graphDef->mNumLocalSndBufs = readInt32_be(buffer, end);
+
+        // local Bus
+        graphDef->mNumLocalAudioBusChannels = readInt32_be(buffer, end);
+        graphDef->mNumLocalControlBusChannels = readInt32_be(buffer, end);
+
+        // SuperSonic: the synth's size is worked out from these counts in a size_t, 32 bits on wasm32. 65536 is far
+        // more than a SynthDef makes, and a negative count reads as more.
+        constexpr uint32 kMaxLocalCount = 1 << 16;
+        if (graphDef->mNumLocalSndBufs > kMaxLocalCount || graphDef->mNumLocalAudioBusChannels > kMaxLocalCount
+            || graphDef->mNumLocalControlBusChannels > kMaxLocalCount)
+            throw std::runtime_error("bad local buffer or bus count");
     } else {
         graphDef->mBlockSize = 0;
         graphDef->mBlockSizeIndex = 0;
         graphDef->mResampleFactor = 1.0;
         graphDef->mResampleIndex = 0;
+        graphDef->mNumLocalSndBufs = 0;
+        graphDef->mNumLocalAudioBusChannels = 0;
+        graphDef->mNumLocalControlBusChannels = 0;
     }
 
-    // A unit that reads a whole block from an input reads a block on from the
-    // input's buffer, and an input that is not audio rate holds one value in
-    // its wire, inside the synth's own memory. A SynthDef can give any unit
-    // any input, so the synth ends a block on from its last byte.
-    const bool reblocks = graphDef->mBlockSize != 0 || graphDef->mResampleFactor != 1.0f;
-    const size_t maxBlock = reblocks ? (size_t)inWorld->hw->mMaxWireBufs * inWorld->mBufLength : inWorld->mBufLength;
-    graphDef->mNodeDef.mAllocSize += sc_align_up(maxBlock * sizeof(float), alignof(void*));
+    // only after all members have been set!
+    GraphDef_SetAllocSizes(graphDef.get());
 
-    // Variants were copied before the size and the reblock settings were known.
-    for (uint32 i = 0; i < graphDef->mNumVariants; ++i) {
-        GraphDef* variant = graphDef->mVariants + i;
-        variant->mNodeDef.mAllocSize = graphDef->mNodeDef.mAllocSize;
-        variant->mBlockSize = graphDef->mBlockSize;
-        variant->mBlockSizeIndex = graphDef->mBlockSizeIndex;
-        variant->mResampleFactor = graphDef->mResampleFactor;
-        variant->mResampleIndex = graphDef->mResampleIndex;
+    // SuperSonic: a unit that reads a whole block from an input reads a block on from the input's buffer, and an
+    // input that is not audio rate holds one value in its wire, inside the synth's own memory. A SynthDef can give
+    // any unit any input, so the synth ends a block on from its last byte.
+    const size_t maxBlock = graphDef->mMaybeResampleOrReblock
+        ? (size_t)inWorld->hw->mMaxWireBufs * inWorld->mBufLength
+        : (size_t)inWorld->mBufLength;
+    graphDef->mNodeDef.mAllocSize += maxBlock * sizeof(float);
+
+    // create variants after setting the alloc sizes!
+    if (numVariants > 0) {
+        graphDef->mVariants = guest_new_array<GraphDef>(inWorld, numVariants);
+        for (int i = 0; i < numVariants; ++i) {
+            GraphDef_ReadVariant(inWorld, variantDataBegin, variantDataEnd, *graphDef, graphDef->mVariants[i]);
+            // increment mNumVariants after every successful call to GraphDef_ReadVariant()
+            // so that we can safely call GraphDef_Free() when we catch an exception.
+            graphDef->mNumVariants++;
+        }
     }
 
     // finally add to list

@@ -17,24 +17,29 @@
     along with this program; if not, write to the Free Software
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
-/*
- *  OSC_Packet.h
- *  SC3synth
- *
- *  Created by James McCartney on Sat Aug 24 2002.
- *  Copyright (c) 2001 __MyCompanyName__. All rights reserved.
- *
- */
 
 #pragma once
 
 #include "SC_ReplyImpl.hpp"
 #include "SC_Types.h"
 
-struct OSC_Packet {
-    char* mData;
-    int32 mSize;
-    bool mIsBundle;
+#include <cstring>
 
-    ReplyAddress mReplyAddr;
+struct World;
+
+struct OSC_Packet {
+    // OSC_Packet does not necessarily own the data. Also, depending on how the packet was created,
+    // the data must be freed on the RT or NRT thread.
+    char* mData = nullptr;
+    int32 mSize = 0;
+    bool mIsBundle = false;
+    ReplyAddress mReplyAddr {};
 };
+
+// SuperSonic: upstream declares UnrollOSCPacket here, for SC_OSC.cpp, which is not built: a host hands the
+// engine each packet (scsynth_dsp.cpp).
+
+// SuperSonic: the one test for a bundle. A bundle starts with the eight bytes "#bundle\0".
+inline bool OSC_IsBundle(const char* inData, int32 inSize) {
+    return inSize >= 8 && std::memcmp(inData, "#bundle", 8) == 0;
+}

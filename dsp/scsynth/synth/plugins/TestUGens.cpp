@@ -236,7 +236,6 @@ void Sanitize_next_kk(Sanitize* unit, int inNumSamples) {
 ////////////////////////////////////////////////////////////////////
 
 // the load function is called by the host when the plug-in is loaded
-extern "C"
 PluginLoad(Test) {
     DefineSimpleUnit(CheckBadValues);
     DefineSimpleUnit(Sanitize);

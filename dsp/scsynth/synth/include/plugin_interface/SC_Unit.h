@@ -18,7 +18,6 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-
 #pragma once
 
 #include "SC_FloatToInt.h"
@@ -63,18 +62,26 @@ typedef struct Unit Unit;
 
 enum { kUnitDef_CantAliasInputsToOutputs = 1 };
 
-#ifdef _WIN32
+// Only define IN and OUT macros if the header is consumed by a plugin
+// to avoid problems with Windows header includes.
+// If a plugin author needs Windows headers, they must include them
+// *before* all SC headers!
+#ifndef BUILDING_SCSYNTH
+
+#    ifdef _WIN32
 // Win32 headers (included by C std library headers) define IN and OUT macros
 // for their own purposes.
-#    undef IN
-#    undef OUT
-#endif
+#        undef IN
+#        undef OUT
+#    endif
 
 // These return float* pointers to input and output buffers. An input the
 // SynthDef did not give the unit reads as the constant 0, and an output it did
 // not give the unit is written where nothing reads it.
-#define IN(index) ((uint32)(index) < unit->mNumInputs ? unit->mInBuf[index] : unit->mWorld->mMissingInput->mBuffer)
-#define OUT(index) ((uint32)(index) < unit->mNumOutputs ? unit->mOutBuf[index] : unit->mWorld->mMissingOutput)
+#    define IN(index) ((uint32)(index) < unit->mNumInputs ? unit->mInBuf[index] : unit->mWorld->mMissingInput->mBuffer)
+#    define OUT(index) ((uint32)(index) < unit->mNumOutputs ? unit->mOutBuf[index] : unit->mWorld->mMissingOutput)
+
+#endif // BUILDING_SCSYNTH
 
 // the wire an input comes in on
 #define INWIRE(index) ((uint32)(index) < unit->mNumInputs ? unit->mInput[index] : unit->mWorld->mMissingInput)

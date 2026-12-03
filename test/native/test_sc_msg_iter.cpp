@@ -28,12 +28,19 @@ int32_t bitsOf(float f) {
     return i;
 }
 
+int64_t bitsOf(double d) {
+    int64_t i;
+    std::memcpy(&i, &d, sizeof i);
+    return i;
+}
+
 // A message's argument part (type tags, then the data), written byte by byte.
 class Args {
 public:
     Args() = default;   // no type tags: a name, or bytes on their own
     explicit Args(const char* tags) { str(tags); }
     Args& i(int32_t v) { for (int k = 3; k >= 0; --k) mBytes.push_back(char(uint32_t(v) >> (8 * k))); return *this; }
+    Args& h(int64_t v) { return i(int32_t(uint64_t(v) >> 32)).i(int32_t(uint64_t(v))); }
     Args& raw(const char* s, size_t n) { mBytes.insert(mBytes.end(), s, s + n); return *this; }
     Args& str(const char* s) {
         raw(s, std::strlen(s));
@@ -227,6 +234,56 @@ TEST_CASE("sc_msg_iter: a blob read as a number counts as one argument", "[sc_ms
     CHECK(msg.geti(-1) == -1);
     CHECK(msg.geti(-1) == 9);
     CHECK(msg.remain() == 0);
+}
+
+// Upstream's sc_msg_iter_test (testsuite/server/scsynth), which came with its
+// byte-order rewrite: one argument of every type, each read back exactly as
+// written.
+TEST_CASE("sc_msg_iter: one argument of each type reads back exactly as written", "[sc_msg_iter]") {
+    const int32_t int32Arg = 0x3E850B6B;
+    const int64_t int64Arg = 0x5BE9EF51A69A5F8E;
+    const float float32Arg = 3.141592f;
+    const double float64Arg = 3.141592653589793;
+    const int64_t timeTagArg = int64_t(0xEF3402F355A432E9);
+    const char blob[51] = {
+        char(0x3A), char(0xF7), char(0x92), char(0x1C), char(0xB5), char(0x08), char(0xE4), char(0x6D),
+        char(0xA1), char(0x5F), char(0xCC), char(0x37), char(0x80), char(0x2B), char(0xD9), char(0x74),
+        char(0x4E), char(0xA3), char(0x19), char(0xF0), char(0x66), char(0xBB), char(0x0D), char(0x95),
+        char(0xC8), char(0x52), char(0x7E), char(0xE1), char(0x2A), char(0x9C), char(0x43), char(0xD6),
+        char(0x8B), char(0x01), char(0xFA), char(0x35), char(0x6C), char(0xAE), char(0x59), char(0xC2),
+        char(0x17), char(0xE8), char(0x90), char(0x4B), char(0xDD), char(0x23), char(0x7A), char(0xB4),
+        char(0x6F), char(0x0E), char(0xC5)};
+
+    const Args a = Args(",ihfdsbt")
+                       .i(int32Arg)
+                       .h(int64Arg)
+                       .i(bitsOf(float32Arg))
+                       .h(bitsOf(float64Arg))
+                       .str("this is a string")
+                       .i(sizeof blob)
+                       .raw(blob, sizeof blob)
+                       .raw("// A message's command name is read before any argument,", 1)   // the blob padded to the word
+                       .h(timeTagArg);
+    auto bytes = a.exact();
+    sc_msg_iter msg(a.size(), bytes.get());
+    REQUIRE(std::strlen(msg.tags) == 7);
+
+    CHECK(msg.geti() == int32Arg);
+    // sc_msg_iter has no reader for a 64-bit integer.
+    REQUIRE(msg.nextTag() == 'h');
+    CHECK(OSCint64(msg.rdpos) == int64Arg);
+    msg.count++;
+    msg.rdpos += 8;
+    CHECK(msg.getf() == float32Arg);
+    CHECK(msg.getd() == float64Arg);
+    CHECK(std::string(msg.gets()) == "this is a string");
+    REQUIRE(msg.getbsize() == sizeof blob);
+    char out[64];
+    msg.getb(out, sizeof out);
+    CHECK(std::memcmp(out, blob, sizeof blob) == 0);
+    CHECK(msg.gett() == timeTagArg);
+    CHECK(msg.remain() == 0);
+    CHECK(msg.nextTag() == 0);
 }
 
 // A message's command name is read before any argument, by the dispatcher

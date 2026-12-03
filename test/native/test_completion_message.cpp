@@ -158,3 +158,36 @@ TEST_CASE("/b_alloc completion message triggers /status", "[completion]") {
 
     fx.send(osc_test::message("/b_free", 0));
 }
+
+// A completion message may be a bundle, holding bundles of its own. The command
+// marks it a bundle when it is done, and every message in it, nested or not,
+// is performed.
+TEST_CASE("/b_alloc completion bundle performs every message in it, nested bundles too", "[completion]") {
+    EngineFixture fx;
+
+    char bytes[256];
+    osc::OutboundPacketStream completion(bytes, sizeof bytes);
+    completion << osc::BeginBundleImmediate
+               << osc::BeginMessage("/sync") << (int32_t)5 << osc::EndMessage
+               << osc::BeginBundleImmediate
+               << osc::BeginMessage("/sync") << (int32_t)6 << osc::EndMessage
+               << osc::EndBundle
+               << osc::EndBundle;
+    {
+        osc_test::Builder b;
+        auto& s = b.begin("/b_alloc");
+        s << (int32_t)0 << (int32_t)1024 << (int32_t)1
+          << osc::Blob(completion.Data(), static_cast<osc::osc_bundle_element_size_t>(completion.Size()));
+        fx.send(b.end());
+    }
+
+    OscReply done;
+    REQUIRE(fx.waitForReply("/done", done));
+    OscReply synced;
+    REQUIRE(fx.waitForReply("/synced", synced));
+    CHECK(synced.parsed().argInt(0) == 5);
+    REQUIRE(fx.waitForReply("/synced", synced));
+    CHECK(synced.parsed().argInt(0) == 6);
+
+    fx.send(osc_test::message("/b_free", 0));
+}

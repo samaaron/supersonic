@@ -21,6 +21,7 @@
 
 #include "SC_PlugIn.h"
 
+#include "sc_align.hpp"
 
 #ifdef _MSC_VER
 // hypotf is c99, but not c++
@@ -7310,7 +7311,7 @@ bool ChooseOperatorFunc(BinaryOpUGen* unit) {
             func = ChooseOneSampleFunc(unit);
         }
 #if defined(NOVA_SIMD)
-    } else if (((BUFLENGTH & 15) == 0)) {
+    } else if (sc::is_aligned(BUFLENGTH, 16)) {
         /* select normal function for initialization */
         func = ChooseNormalFunc(unit);
         func(unit, 1);
@@ -7332,7 +7333,6 @@ bool ChooseOperatorFunc(BinaryOpUGen* unit) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-extern "C"
 PluginLoad(BinaryOp) {
 
     DefineSimpleUnit(BinaryOpUGen);

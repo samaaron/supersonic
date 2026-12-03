@@ -30,6 +30,8 @@
 #include <atomic>
 #include <cstdio>
 
+#include "sc_align.hpp"
+
 
 const int kMAXMEDIANSIZE = 32;
 
@@ -598,15 +600,28 @@ void BufRateScale_Ctor(BufInfoUnit* unit) {
 
 inline int32 BUFMASK(int32 x) { return (1 << (31 - CLZ(x))) - 1; }
 
+// NOTE: LocalBuf_allocBuffer() can't return a bool because of ClearUnitIfMemFailed.
+// Instead the caller has to check unit->check for success or failure.
 static void LocalBuf_allocBuffer(LocalBuf* unit, SndBuf* buf, int numChannels, int numFrames) {
-    const int alignment = 128; // in bytes
-    // The SynthDef gives both counts.
-    if (numChannels < 1 || numFrames < 1
-        || (int64)numFrames * numChannels > (INT32_MAX - alignment) / (int64)sizeof(float)) {
-        Print("LocalBuf: cannot make a buffer of %d channels and %d frames\n", numChannels, numFrames);
+    if (numChannels < 1) {
+        Print("ERROR: LocalBuf: bad channel count (%d)\n", numChannels);
+        return;
+    }
+    if (numFrames < 1) {
+        Print("ERROR: LocalBuf: bad frame count (%d)\n", numFrames);
+        return;
+    }
+
+    // Align to 32 bytes for AVX2 instructions
+    const int alignment = 32; // in bytes
+    // SuperSonic: the SynthDef gives both counts, so their product in bytes may not fit an int.
+    if ((int64)numFrames * numChannels > (INT32_MAX - alignment) / (int64)sizeof(float)) {
+        Print("ERROR: LocalBuf: cannot make a buffer of %d channels and %d frames\n", numChannels, numFrames);
         return;
     }
     int numSamples = numFrames * numChannels;
+    // Print("bufnum: %i, allocating %i channels and %i frames. memsize: %i\n", (int)unit->m_fbufnum, numChannels,
+    // numFrames, numSamples * sizeof(float));
     unit->chunk = (float*)RTAlloc(unit->mWorld, numSamples * sizeof(float) + alignment);
     ClearUnitIfMemFailed(unit->chunk);
 
@@ -626,61 +641,59 @@ static void LocalBuf_allocBuffer(LocalBuf* unit, SndBuf* buf, int numChannels, i
 
 void LocalBuf_Ctor(LocalBuf* unit) {
     Graph* parent = unit->mParent;
+    unit->m_buf = nullptr;
     unit->chunk = nullptr;
-    int offset = unit->mWorld->mNumSndBufs;
-    int bufnum = parent->localBufNum;
-    float fbufnum;
+    float fbufnum = -1.f;
 
-    if (parent->localBufNum >= parent->localMaxBufNum) {
-        fbufnum = -1.f;
-        if (unit->mWorld->mVerbosity > -2)
-            Print("warning: LocalBuf tried to allocate too many local buffers.\n");
-    } else {
-        fbufnum = (float)(bufnum + offset);
+    if (parent->mNumLocalSndBufs == 0) {
+        Print("ERROR: LocalBuf: Synth without local buffers. This SynthDef has probably been created "
+              "with an older SuperCollider version. Please recreate it with a recent version.\n");
+        OUT0(0) = fbufnum;
+        return;
+    }
+
+    if (unit->mNumInputs < 3) {
+        Print("ERROR: LocalBuf: need at least 3 inputs. Maybe your Client is not fully compatible with "
+              "SC 3.15. Please report this issue to the Client developers!\n");
+        OUT0(0) = fbufnum;
+        return;
+    }
+
+    // SuperSonic: inputs are any float, NaN included (sc_float_to_int32).
+    int32 bufnum = sc_float_to_int32(IN0(0));
+    if (bufnum >= 0 && (uint32)bufnum < parent->mNumLocalSndBufs) {
         unit->m_buf = parent->mLocalSndBufs + bufnum;
-        parent->localBufNum = parent->localBufNum + 1;
 
-        LocalBuf_allocBuffer(unit, unit->m_buf, sc_float_to_int32(IN0(0)), sc_float_to_int32(IN0(1)));
-        if (!unit->chunk)
-            fbufnum = -1.f;
+        if (unit->m_buf->data == nullptr) {
+            LocalBuf_allocBuffer(unit, unit->m_buf, sc_float_to_int32(IN0(1)), sc_float_to_int32(IN0(2)));
+            if (unit->chunk) {
+                fbufnum = (float)(unit->mWorld->mNumSndBufs + bufnum);
+            }
+        } else if (unit->mWorld->mVerbosity > -2) {
+            Print("WARNING: LocalBuf: buffer %d already allocated.\n", bufnum);
+        }
+    } else {
+        if (unit->mWorld->mVerbosity > -2)
+            Print("WARNING: LocalBuf: bufnum %d out of range.\n", bufnum);
     }
 
     OUT0(0) = fbufnum;
 }
 
 void LocalBuf_Dtor(LocalBuf* unit) {
-    // The synth's slots are freed with the synth (Graph_Dtor), not here: a
-    // LocalBuf that got no slot could not tell it was not the last to hold one,
-    // and freed them again.
-    RTFree(unit->mWorld, unit->chunk);
+    if (unit->m_buf) {
+        RTFree(unit->mWorld, unit->chunk);
+        // mark as deleted! This helps us check for memory leaks in the Graph destructor.
+        unit->m_buf->data = nullptr;
+    }
 }
 
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
 void MaxLocalBufs_Ctor(MaxLocalBufs* unit) {
-    Graph* parent = unit->mParent;
-
-    // Far more than a SynthDef makes, and few enough that the slots' size fits
-    // a 32-bit size_t.
-    int maxBufNum = sc_min(sc_float_to_int32(IN0(0) + .5f), 1 << 16);
-    if (maxBufNum < 1)
-        return;
-    if (!parent->localMaxBufNum) {
-        parent->mLocalSndBufs = (SndBuf*)RTAlloc(unit->mWorld, (size_t)maxBufNum * sizeof(SndBuf));
-        ClearUnitIfMemFailed(parent->mLocalSndBufs);
-#ifdef SUPERNOVA
-        for (int i = 0; i != maxBufNum; ++i)
-            new (&parent->mLocalSndBufs[i]) SndBuf();
-#else
-        // A slot no LocalBuf has filled has no data.
-        memset(parent->mLocalSndBufs, 0, (size_t)maxBufNum * sizeof(SndBuf));
-#endif
-        parent->localMaxBufNum = maxBufNum;
-    } else
-        Print("warning: MaxLocalBufs - maximum number of local buffers is already declared (%i) and must remain "
-              "unchanged.\n",
-              parent->localMaxBufNum);
+    Print("WARNING: MaxLocalBufs UGen has been removed in SC 3.15. This SynthDef has probably been created "
+          "with an older SuperCollider version. Please recreate it with a recent version.\n");
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3582,7 +3595,7 @@ static bool DelayUnit_init_0(DelayUnit* unit) {
         if (ZIN(0) == ZOUT(0))
             SETCALC(Delay_next_0_nop);
 #ifdef NOVA_SIMD
-        else if (((BUFLENGTH & 15) == 0))
+        else if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Delay_next_0_nova);
 #endif
         else
@@ -6847,7 +6860,6 @@ void DelTapRd_next4_a(DelTapRd* unit, int inNumSamples) {
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C"
 PluginLoad(Delay) {
 
 #define DefineInfoUnit(name) (*inTable->fDefineUnit)(inTable, #name, sizeof(Unit), (UnitCtorFunc)&name##_Ctor, 0, 0);

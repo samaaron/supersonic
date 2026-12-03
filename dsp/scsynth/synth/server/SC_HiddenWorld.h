@@ -139,8 +139,8 @@ struct HiddenWorld {
     // the exception (GraphDef_Recv).
     char mLastGraphDefError[256];
     // SuperSonic (plural guest): the registries upstream keeps one set of per process, one set per
-    // World: built by initialize_library when the World is made, from the
-    // plugins' loads, and freed by deinitialize_library. The World's copy of
+    // World: built by initializeLibrary when the World is made, from the
+    // plugins' loads, and freed by deinitializeLibrary. The World's copy of
     // the interface table names it (mWorld), so a load registers here.
     InterfaceTable mInterfaceTable;
     HashTable<class SC_LibCmd, GuestMalloc>* mCmdLib;
@@ -153,13 +153,14 @@ struct HiddenWorld {
     class AllocPool* mAllocPool;
     IntHashTable<struct Node, AllocPool>* mNodeLib;
     GrafDefTable* mGraphDefLib;
+
     uint32 mMaxUsers;
     Clients* mUsers;
     ClientIDs* mAvailableClientIDs;
     ClientIDDict* mClientIDdict;
+    char mPassword[32];
 
     class SC_AudioDriver* mAudioDriver;
-    char mPassword[32];
 
     uint32 mMaxWireBufs;
     float* mWireBufSpace;

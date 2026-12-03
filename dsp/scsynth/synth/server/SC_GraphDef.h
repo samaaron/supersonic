@@ -43,6 +43,10 @@ typedef HashTable<ParamSpec, GuestMalloc> ParamSpecTable;
 struct GraphDef {
     NodeDef mNodeDef;
 
+    struct GraphDef* mNext;
+
+    int32 mRefCount;
+
     uint32 mNumControls;
     uint32 mNumAudioControls;
 
@@ -57,9 +61,6 @@ struct GraphDef {
 
     struct UnitSpec* mUnitSpecs;
 
-    size_t mWiresAllocSize, mUnitsAllocSize, mCalcUnitsAllocSize;
-    size_t mControlAllocSize, mMapControlsAllocSize, mMapControlRatesAllocSize, mAudioMapBusOffsetSize;
-
     uint32 mNumParamSpecs;
     ParamSpec* mParamSpecs;
     ParamSpecTable* mParamSpecTable;
@@ -70,13 +71,17 @@ struct GraphDef {
     float32 mResampleFactor;
     uint32 mResampleIndex;
 
-    int mRefCount;
-    struct GraphDef* mNext;
+    // a quick way for a Synth to know whether it might need to resample or reblock.
+    bool mMaybeResampleOrReblock;
 
-    struct GraphDef* mOriginal;
+    uint32 mNumLocalSndBufs;
+
+    uint32 mNumLocalAudioBusChannels;
+    uint32 mNumLocalControlBusChannels;
 
     uint32 mNumVariants;
     struct GraphDef* mVariants;
+    struct GraphDef* mOriginal;
 
     // SuperSonic: the id of the Clockwork asset this definition was read from (definition_assets.h), or 0 when it came
     // in a /d_recv message. Set on the original only: a variant is a copy made while reading, and keeps 0. The asset

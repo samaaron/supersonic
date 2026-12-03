@@ -335,7 +335,6 @@ void Disintegrator_next(Disintegrator *unit, int inNumSamples)
 
 //----------------------------------------------------------
 
-extern "C"
 PluginLoad(Distortion)
 {
 

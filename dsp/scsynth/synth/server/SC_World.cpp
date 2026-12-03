@@ -18,10 +18,6 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-#ifdef _WIN32
-#    include "SC_Win32Utils.h"
-#endif
-
 #ifdef __APPLE__
 #    include "../../common/SC_Apple.hpp"
 #endif
@@ -48,12 +44,12 @@
 #include "../../common/SC_fftlib.hpp"
 #include "guest_heap.h"
 
-#ifdef CLOCKWORK_GUEST
-// Called explicitly in World_New to guarantee tables are populated
-// regardless of static constructor ordering.
-extern "C" {
-}
+#ifndef NO_NETWORKING
+#    include "SC_ComPort.h"
 #endif
+
+#include <cstdio>
+#include <vector>
 
 #ifdef _WIN32
 #    include <direct.h>
@@ -368,11 +364,14 @@ void InterfaceTable_Init() {
 
 void initializeScheduler();
 
+#ifndef NO_NETWORKING
 namespace scsynth {
 void startAsioThread();
 void stopAsioThread();
 bool asioThreadStarted();
+void postAsioThread(std::function<void()> task);
 }
+#endif
 
 World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outReason, size_t reasonBytes) {
     // SuperSonic (plural guest): why this World_New returned null, for the host to pass on: without it the
@@ -448,7 +447,7 @@ World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outRea
         world->hw->mInterfaceTable = gInterfaceTable;
         world->hw->mInterfaceTable.mWorld = world;
         world->ft = &world->hw->mInterfaceTable;
-        initialize_library(world);
+        initializeLibrary(world);
         initializeScheduler();
 
 #if defined(CLOCKWORK_GUEST)
@@ -522,7 +521,6 @@ World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outRea
         hw->mHiddenID = -8;
         hw->mRecentID = -8;
         hw->mSeedBase = inOptions->mDeterministicSeed;
-
 
         world->mNumUnits = 0;
         world->mNumGraphs = 0;
@@ -631,15 +629,15 @@ World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outRea
 #ifdef __APPLE__
             SC::Apple::disableAppNap();
 #endif
-
-
         } else {
             hw->mAudioDriver = nullptr;
         }
 
+#ifndef NO_NETWORKING
         if (!scsynth::asioThreadStarted()) {
             scsynth::startAsioThread();
         }
+#endif
 
     } catch (std::exception& exc) {
         fprintf(stderr, "[World_New] EXCEPTION: %s\n", exc.what()); fflush(stderr);
@@ -944,12 +942,12 @@ void World_NonRealTimeSynthesis(struct World* world, WorldOptions* inOptions) no
 }
 #endif // !NO_LIBSNDFILE
 
-void World_WaitForQuit(struct World* inWorld, bool unload_plugins) {
+void World_WaitForQuit(struct World* inWorld, bool unloadPlugins) {
     try {
 #ifndef SC_LEAN_TARGET
         inWorld->hw->mQuitProgram->wait();
 #endif
-        World_Cleanup(inWorld, unload_plugins);
+        World_Cleanup(inWorld, unloadPlugins);
     } catch (...) {
         // Exception during quit
     }
@@ -1187,16 +1185,33 @@ void World_Start(World* inWorld) {
     inWorld->mRunning = true;
 }
 
-void World_Cleanup(World* world, bool unload_plugins) {
+void World_Cleanup(World* world, bool unloadPlugins) {
     if (!world)
         return;
 
-    if (scsynth::asioThreadStarted()) {
-        scsynth::stopAsioThread();
-    }
-
     HiddenWorld* hw = world->hw;
     assert(hw != nullptr);
+
+    hw->mTerminating = true;
+
+#ifndef NO_NETWORKING
+    if (scsynth::asioThreadStarted()) {
+        if (world->mRealTime) {
+            // We close all open UDP and TCP ports on the ASIO thread and let any pending tasks
+            // finish gracefully. Note that we only actually destroy the ports *after* we have
+            // joined the ASIO thread because that's when we know there are no more pending tasks.
+            scsynth::postAsioThread([hw]() {
+                if (hw->mUdpInPort)
+                    hw->mUdpInPort->close();
+                if (hw->mTcpInPort)
+                    hw->mTcpInPort->close();
+            });
+        }
+
+        // let the ASIO thread finish/cancel all pending tasks and then join it.
+        scsynth::stopAsioThread();
+    }
+#endif
 
     // A World_New that threw after mRealTime was set but before the driver
     // was made has no driver to stop.
@@ -1211,8 +1226,8 @@ void World_Cleanup(World* world, bool unload_plugins) {
     // Unload plugins after all nodes are destroyed, so that unit commands
     // and destructor functions are still available during node cleanup.
     // The registries are this World's (SuperSonic, plural guest): freed with
-    // it, whatever unload_plugins says.
-    deinitialize_library(world);
+    // it, whatever unloadPlugins says.
+    deinitializeLibrary(world);
 
     // Guard against partially-constructed World (e.g. World_New catch block)
     if (world->mDriverLock)
@@ -1297,6 +1312,36 @@ void World_NRTUnlock(World* world) { reinterpret_cast<SC_Lock*>(world->mNRTLock)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+/** @brief Remove a client from the client list.
+ *
+ *  @note Only call on the NRT thread resp. with the NRT thread locked.
+ *
+ *  @details This function is called in two places:
+ *  1. `NotifyCmd::Stage2` which handles the removal of UDP clients via `/notify 0`.
+ *  2. `~SC_TcpConnection` which is called when a TCP connection has been closed
+ *
+ *  Contrary to UDP, TCP is stateful, i.e. a socket can get closed and we should avoid writing into
+ *  it after it has been closed. Since there is no way of knowing if a UDP connection got dropped,
+ *  we keep all UDP clients alive and can be reclaimed by a client via the internal logic of `/notify`.
+ */
+bool World_RemoveClient(World* inWorld, const ReplyAddress& clientAddress) {
+    auto* hw = inWorld->hw;
+
+    if (const auto it = hw->mUsers->find(clientAddress); it != hw->mUsers->end()) {
+        // make client ID free to be picked up by others again
+        const auto clientId = hw->mClientIDdict->at(clientAddress);
+        hw->mAvailableClientIDs->push_back(clientId);
+        // remove it elsewhere
+        hw->mClientIDdict->erase(clientAddress);
+        hw->mUsers->erase(it);
+        return true;
+    }
+
+    return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 inline int32 BUFMASK(int32 x) { return (1 << (31 - CLZ(x))) - 1; }
 
 SCErr bufAlloc(World* inWorld, SndBuf* buf, int numChannels, int numFrames, double sampleRate) {
@@ -1344,7 +1389,7 @@ void TriggerMsg::Perform() {
     packet.addi(mTriggerID);
     packet.addf(mValue);
 
-    for (auto addr : *mWorld->hw->mUsers)
+    for (const auto& addr : *mWorld->hw->mUsers)
         SendReply(&addr, packet.data(), packet.size());
 }
 
@@ -1366,7 +1411,7 @@ void NodeReplyMsg::Perform() {
         packet.addf(mValues[i]);
     }
 
-    for (auto addr : *mWorld->hw->mUsers)
+    for (const auto& addr : *mWorld->hw->mUsers)
         SendReply(&addr, packet.data(), packet.size());
 
     // Free memory in realtime thread
@@ -1435,7 +1480,7 @@ void NodeEndMsg::Perform() {
         packet.addi(mIsGroup);
     }
 
-    for (auto addr : *mWorld->hw->mUsers)
+    for (const auto& addr : *mWorld->hw->mUsers)
         SendReply(&addr, packet.data(), packet.size());
 }
 
@@ -1452,8 +1497,7 @@ void DeleteGraphDefMsg::Perform() {
         packet.adds((char*)def->mNodeDef.mName);
 
         for (const auto& addr : *mWorld->hw->mUsers) {
-            // TODO: fix signature of SendReply and ReplyFunc
-            SendReply(const_cast<ReplyAddress*>(&addr), packet.data(), packet.size());
+            SendReply(&addr, packet.data(), packet.size());
         }
 
         GraphDef_Free(mWorld, def);
@@ -1466,7 +1510,7 @@ void NotifyNoArgs(World* inWorld, char* inString) {
     small_scpacket packet;
     packet.adds(inString);
 
-    for (auto addr : *inWorld->hw->mUsers)
+    for (const auto& addr : *inWorld->hw->mUsers)
         SendReply(&addr, packet.data(), packet.size());
 }
 

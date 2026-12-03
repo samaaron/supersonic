@@ -31,15 +31,25 @@
 #include "SC_Unit.h"
 #include "SC_UnitDef.h"
 #include "SC_World.h"
+#include "SC_WorldOptions.h"
 #include "sc_msg_iter.h"
 #include "SC_HiddenWorld.h"
+#include "sc_align.hpp"
 
 bool UnitDef_Create(InterfaceTable* inTable, const char* inName, size_t inAllocSize, UnitCtorFunc inCtor,
                     UnitDtorFunc inDtor, uint32 inFlags) {
-    if (strlen(inName) >= kSCNameByteLen)
-        return false;
-
     World* world = inTable->mWorld;
+    if (strlen(inName) >= kSCNameByteLen) {
+        scprintf(world, "ERROR: DefineUnit: name too long\n");
+        return false;
+    }
+
+    // A UGen class must meet the alignment requirement of the Unit "base class".
+    if (!sc::is_aligned(inAllocSize, alignof(Unit))) {
+        scprintf(world, "ERROR: DefineUnit: bad alloc size (%zu)\n", inAllocSize);
+        return false;
+    }
+
     UnitDef* unitDef = guest_new<UnitDef>(world);
     if (!unitDef)
         return false;
@@ -47,10 +57,7 @@ bool UnitDef_Create(InterfaceTable* inTable, const char* inName, size_t inAllocS
     str4cpy(unitDef->mUnitDefName, inName);
     unitDef->mHash = Hash(unitDef->mUnitDefName);
 
-    // Unit_New bump-allocates per-instance Wire**/float** arrays directly
-    // after the Unit struct; unrounded mAllocSize lands those 8-byte
-    // pointers at 4-byte offsets on 64-bit targets.
-    unitDef->mAllocSize = sc_align_up(inAllocSize, alignof(void*));
+    unitDef->mAllocSize = inAllocSize;
     unitDef->mUnitCtorFunc = inCtor;
     unitDef->mUnitDtorFunc = inDtor;
 
@@ -127,7 +134,7 @@ void Graph_FirstCalc(Graph* inGraph);
 void Graph_NullFirstCalc(Graph* inGraph);
 void Graph_QueueUnitCmd(Graph* inGraph, int inSize, const char* inData, const ReplyAddress* inReplyAddress);
 
-SCErr Unit_DoCmd(World* inWorld, int inSize, const char* inData, ReplyAddress* inReplyAddress) {
+SCErr Unit_DoCmd(World* inWorld, int inSize, const char* inData, const ReplyAddress* inReplyAddress) {
     sc_msg_iter msg(inSize, inData);
     int nodeID = msg.geti();
     inWorld->hw->mMissingNodeID = nodeID;
@@ -164,15 +171,15 @@ SCErr Unit_DoCmd(World* inWorld, int inSize, const char* inData, ReplyAddress* i
     return kSCErr_None;
 }
 
-void Unit_RunCommand(const UnitCmd* cmd, Unit* unit, sc_msg_iter* msg, ReplyAddress* inReplyAddr) {
+void Unit_RunCommand(const UnitCmd* cmd, Unit* unit, sc_msg_iter* msg, const ReplyAddress* inReplyAddr) {
     if (cmd->mHasFuncEx) {
-        cmd->mFuncEx(unit, msg, inReplyAddr);
+        cmd->mFuncEx(unit, msg, (void*)inReplyAddr);
     } else {
         cmd->mFunc(unit, msg);
     }
 }
 
-SCErr PlugIn_DoCmd(World* inWorld, int inSize, const char* inData, ReplyAddress* inReply) {
+SCErr PlugIn_DoCmd(World* inWorld, int inSize, const char* inData, const ReplyAddress* inReply) {
     sc_msg_iter msg(inSize, inData);
 
     int32* cmdName = msg.gets4();

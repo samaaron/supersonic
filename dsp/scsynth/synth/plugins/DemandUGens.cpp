@@ -2357,7 +2357,6 @@ void Dbufwr_Ctor(Dbufwr* unit) {
 //////////////////////////////////////////////////////
 
 
-extern "C"
 PluginLoad(Demand) {
 
     DefineDtorCantAliasUnit(Demand);

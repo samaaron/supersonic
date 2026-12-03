@@ -1,4 +1,6 @@
 // Generate synthdef test fixtures in v1, v2, and v3 formats.
+// Requires sclang from SuperCollider develop c1974f9 or later: SynthDefV1 and
+// SynthDefV2 write the old formats, and SynthDef writes v3 with its local counts.
 // Run with: sclang -a --include-path /path/to/SCClassLibrary compile_version_synthdefs.scd /path/to/outdir
 
 var outDir = thisProcess.argv[0] ? (thisProcess.nowExecutingPath.dirname +/+ "versions");
@@ -18,22 +20,22 @@ graphFunc2 = { |out=0, freq=440, amp=0.5, pan=0, gate=1|
     Out.ar(out, Pan2.ar(sig * env, pan));
 };
 
-// --- Version 1 (SynthDefOld) ---
+// --- Version 1 ---
 stream = CollStream.on(Int8Array.new(256));
-[SynthDefOld(\test_simple, graphFunc)].writeDefOld(stream);
+[SynthDefV1(\test_simple, graphFunc)].writeDef(stream, 1);
 File.use(outDir +/+ "test_simple_v1.scsyndef", "wb", { |f| f.write(stream.collection) });
 
 stream = CollStream.on(Int8Array.new(512));
-[SynthDefOld(\test_multi, graphFunc2)].writeDefOld(stream);
+[SynthDefV1(\test_multi, graphFunc2)].writeDef(stream, 1);
 File.use(outDir +/+ "test_multi_v1.scsyndef", "wb", { |f| f.write(stream.collection) });
 
 // --- Version 2 ---
 stream = CollStream.on(Int8Array.new(256));
-[SynthDef(\test_simple, graphFunc)].writeDef(stream, 2);
+[SynthDefV2(\test_simple, graphFunc)].writeDef(stream, 2);
 File.use(outDir +/+ "test_simple_v2.scsyndef", "wb", { |f| f.write(stream.collection) });
 
 stream = CollStream.on(Int8Array.new(512));
-[SynthDef(\test_multi, graphFunc2)].writeDef(stream, 2);
+[SynthDefV2(\test_multi, graphFunc2)].writeDef(stream, 2);
 File.use(outDir +/+ "test_multi_v2.scsyndef", "wb", { |f| f.write(stream.collection) });
 
 // --- Version 3 ---

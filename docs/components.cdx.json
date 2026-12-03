@@ -25,7 +25,7 @@
             "type": "library",
             "bom-ref": "supercollider",
             "name": "SuperCollider",
-            "version": "9a749de",
+            "version": "c1974f9",
             "description": "SuperSonic's synthesis engine is a fork of SuperCollider's scsynth, which we maintain as our own code. The version is the last upstream commit we synced from.",
             "licenses": [
               {
@@ -49,7 +49,7 @@
               },
               {
                 "name": "clockwork:upstream_commit",
-                "value": "9a749de81005c626841f80da478b54b0fce4a7cc"
+                "value": "c1974f988e5f3276bc1cfb5ee4ae127231b064ca"
               },
               {
                 "name": "clockwork:commit_file",

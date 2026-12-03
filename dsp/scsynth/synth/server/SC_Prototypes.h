@@ -21,7 +21,6 @@
 
 #pragma once
 
-#include <ctype.h> // for size_t
 #include <cstdlib>
 #include <cstring>
 #include <cstdarg>
@@ -39,7 +38,10 @@ void zfree(World* inWorld, void* ptr);
 
 ////////////////////////////////////////////////////////////////////////
 
-void World_Run(struct World* inWorld);
+struct ReplyAddress;
+struct World;
+
+void World_Run(World* inWorld);
 void World_Start(World* inWorld);
 void World_SetSampleRate(struct World* inWorld, double inSampleRate);
 
@@ -54,6 +56,7 @@ void World_NRTUnlock(World* world);
 size_t World_TotalFree(struct World* inWorld);
 size_t World_LargestFreeChunk(struct World* inWorld);
 
+bool World_RemoveClient(World* inWorld, const ReplyAddress& clientAddress);
 
 int32 GetKey(struct Node* inNode);
 int32 GetHash(struct Node* inNode);
@@ -85,7 +88,6 @@ int32 GetHash(struct PlugInCmd* inPlugInCmd);
 bool AddPlugInCmd(struct World* inWorld, struct PlugInCmd* inPlugInCmd);
 bool RemovePlugInCmd(struct World* inWorld, struct PlugInCmd* inPlugInCmd);
 struct PlugInCmd* GetPlugInCmd(struct World* inWorld, int32* inKey);
-SCErr PlugIn_DoCmd(World* inWorld, int inSize, const char* inArgs, struct ReplyAddress* inReply);
 
 int32* GetKey(struct GraphDef* inGraphDef);
 int32 GetHash(struct GraphDef* inGraphDef);
@@ -191,7 +193,11 @@ void Group_QueryTreeAndControls(Group* inGroup, big_scpacket* packet);
 
 ////////////////////////////////////////////////////////////////////////
 
-struct Unit* Unit_New(struct World* inWorld, struct Graph* graph, struct UnitSpec* inUnitSpec, char*& memory);
+namespace sc {
+class linear_allocator;
+}
+
+struct Unit* Unit_New(World* inWorld, struct Graph* graph, struct UnitSpec* inUnitSpec, sc::linear_allocator& alloc);
 void Unit_EndCalc(struct Unit* inUnit, int inNumSamples);
 void Unit_End(struct Unit* inUnit);
 
@@ -203,13 +209,13 @@ void Unit_ZeroOutputs(struct Unit* inUnit, int inNumSamples);
 
 ////////////////////////////////////////////////////////////////////////
 
-void SendDone(struct ReplyAddress* inReply, const char* inCommandName);
-void SendDoneWithIntValue(struct ReplyAddress* inReply, const char* inCommandName, int value);
-void SendDoneWithVarArgs(struct ReplyAddress* inReply, const char* inCommandName, const char* oscFormat, ...);
-void SendFailure(struct ReplyAddress* inReply, const char* inCommandName, const char* errString);
-void SendFailureWithIntValue(struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
+void SendDone(const struct ReplyAddress* inReply, const char* inCommandName);
+void SendDoneWithIntValue(const struct ReplyAddress* inReply, const char* inCommandName, int value);
+void SendDoneWithVarArgs(const struct ReplyAddress* inReply, const char* inCommandName, const char* oscFormat, ...);
+void SendFailure(const struct ReplyAddress* inReply, const char* inCommandName, const char* errString);
+void SendFailureWithIntValue(const struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
                              uint32 index);
-void SendFailureWithVarArgs(struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
+void SendFailureWithVarArgs(const struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
                             const char* oscFormat, ...);
 void ReportLateness(struct ReplyAddress* inReply, float32 seconds);
 int32 Hash(struct ReplyAddress* inReplyAddress);

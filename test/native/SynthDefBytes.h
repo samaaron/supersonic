@@ -69,6 +69,39 @@ inline std::vector<uint8_t> graphDef(const char* name, const std::vector<float>&
     return d.bytes();
 }
 
+// What a version 3 def says its synth holds for LocalBuf, LocalIn and LocalOut.
+struct Locals {
+    int32_t buffers = 0;
+    int32_t audioChannels = 0;     // local audio bus channels
+    int32_t controlChannels = 0;   // local control bus channels
+};
+
+// A file holding one version 2 def, as a version 3 file: the def's size before
+// it, and after its variants the block size and resample factor it asks for (0
+// and 1 ask for the server's), then its local buffer and bus counts.
+inline std::vector<uint8_t> asVersion3(const std::vector<uint8_t>& v2, int32_t blockSize = 0,
+                                       float resampleFactor = 1.f, Locals locals = {}) {
+    std::vector<uint8_t> body(v2.begin() + 10, v2.end());   // past "SCgf", version and def count
+    Def tail;
+    tail.i32(blockSize).i32(0).f32(resampleFactor).i32(0);
+    tail.i32(locals.buffers).i32(locals.audioChannels).i32(locals.controlChannels);
+    body.insert(body.end(), tail.bytes().begin(), tail.bytes().end());
+
+    Def d;
+    d.i32(0x53436766).i32(3).i16(1);
+    d.i32(static_cast<int32_t>(body.size() + 4));            // the size counts itself
+    std::vector<uint8_t> file = d.bytes();
+    file.insert(file.end(), body.begin(), body.end());
+    return file;
+}
+
+// One def as graphDef makes it, in a version 3 file.
+inline std::vector<uint8_t> graphDefV3(const char* name, const std::vector<float>& consts,
+                                       const std::vector<UnitSpec>& units, int32_t blockSize = 0,
+                                       float resampleFactor = 1.f, Locals locals = {}) {
+    return asVersion3(graphDef(name, consts, units), blockSize, resampleFactor, locals);
+}
+
 // Sends `def` with /d_recv: true when it is answered with /done, false when
 // with /fail.
 inline bool loads(EngineFixture& fx, const std::vector<uint8_t>& def) {

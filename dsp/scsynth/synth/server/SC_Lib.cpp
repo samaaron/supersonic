@@ -24,7 +24,6 @@
 #include "SC_SequencedCommand.h"
 #include "scsynthsend.h"
 #include <string.h>
-#include <ctype.h>
 #include "SC_Prototypes.h"
 #include "SC_Str4.h"
 #include "SC_WorldOptions.h"
@@ -37,7 +36,7 @@ extern "C" {
 
 const size_t PATH_BUF_SIZE(256);
 
-void SendDone(ReplyAddress* inReply, const char* inCommandName) {
+void SendDone(const ReplyAddress* inReply, const char* inCommandName) {
     small_scpacket packet;
     packet.adds("/done");
     packet.maketags(2);
@@ -47,7 +46,7 @@ void SendDone(ReplyAddress* inReply, const char* inCommandName) {
     SendReply(inReply, packet.data(), packet.size());
 }
 
-void SendDoneWithIntValue(ReplyAddress* inReply, const char* inCommandName, int value) {
+void SendDoneWithIntValue(const ReplyAddress* inReply, const char* inCommandName, int value) {
     small_scpacket packet;
     packet.adds("/done");
     packet.maketags(3);
@@ -94,7 +93,7 @@ static void appendVarArgs(small_scpacket& packet, const char* oscFormat, va_list
     }
 }
 
-void SendDoneWithVarArgs(struct ReplyAddress* inReply, const char* inCommandName, const char* oscFormat, ...) {
+void SendDoneWithVarArgs(const struct ReplyAddress* inReply, const char* inCommandName, const char* oscFormat, ...) {
     small_scpacket packet;
     int numArgs = strlen(oscFormat);
     packet.adds("/done");
@@ -111,7 +110,7 @@ void SendDoneWithVarArgs(struct ReplyAddress* inReply, const char* inCommandName
     SendReply(inReply, packet.data(), packet.size());
 }
 
-void SendFailure(ReplyAddress* inReply, const char* inCommandName, const char* errString) {
+void SendFailure(const ReplyAddress* inReply, const char* inCommandName, const char* errString) {
     small_scpacket packet;
     packet.adds("/fail");
     packet.maketags(3);
@@ -123,7 +122,7 @@ void SendFailure(ReplyAddress* inReply, const char* inCommandName, const char* e
     SendReply(inReply, packet.data(), packet.size());
 }
 
-void SendFailureWithIntValue(ReplyAddress* inReply, const char* inCommandName, const char* errString, uint32 index) {
+void SendFailureWithIntValue(const ReplyAddress* inReply, const char* inCommandName, const char* errString, uint32 index) {
     small_scpacket packet;
     packet.adds("/fail");
     packet.maketags(4);
@@ -137,7 +136,7 @@ void SendFailureWithIntValue(ReplyAddress* inReply, const char* inCommandName, c
     SendReply(inReply, packet.data(), packet.size());
 }
 
-void SendFailureWithVarArgs(struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
+void SendFailureWithVarArgs(const struct ReplyAddress* inReply, const char* inCommandName, const char* errString,
                             const char* oscFormat, ...) {
     small_scpacket packet;
     int numArgs = strlen(oscFormat);
@@ -185,7 +184,7 @@ void SC_NamedObj::SetName(const char* inName) {
 
 SC_LibCmd::SC_LibCmd(SC_CommandFunc inFunc): mFunc(inFunc) {}
 
-SCErr SC_LibCmd::Perform(World* inWorld, int inSize, const char* inData, ReplyAddress* inReply) {
+SCErr SC_LibCmd::Perform(World* inWorld, const char* inData, int inSize, const ReplyAddress* inReply) {
     SCErr err;
     //	int kSendError = 1;		// i.e., 0x01 | 0x02;
     try {

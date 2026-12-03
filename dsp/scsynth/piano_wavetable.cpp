@@ -65,7 +65,7 @@ void cleanup(World* world, void* data) { guest_delete(world, static_cast<TableCm
 } // namespace
 
 extern "C" int supersonic_meth_piano_wavetable(World* inWorld, int inSize, const char* inData,
-                                               ReplyAddress* inReply) {
+                                               const ReplyAddress* inReply) {
     constexpr const char* kName = "/supersonic/piano/wavetable";
     sc_msg_iter msg(inSize, inData);
     const int bufnum = msg.geti(-1);
@@ -93,7 +93,8 @@ extern "C" int supersonic_meth_piano_wavetable(World* inWorld, int inSize, const
         return 0;
     }
     auto* cmd = new (mem) TableCmd{bufnum, nullptr, 0, nullptr};
-    (*inWorld->ft->fDoAsynchronousCommand)(inWorld, inReply, kName, cmd,
+    // The plugin interface takes the address as void*; the command keeps a copy of it.
+    (*inWorld->ft->fDoAsynchronousCommand)(inWorld, const_cast<ReplyAddress*>(inReply), kName, cmd,
                                            stage2, stage3, stage4, cleanup, 0, nullptr);
     return 0;
 }

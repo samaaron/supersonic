@@ -23,6 +23,7 @@
 
 #include <algorithm> /* for std::min and std::max */
 
+#include "sc_align.hpp"
 
 #include "simd_peakmeter.hpp"
 
@@ -344,14 +345,14 @@ FLATTEN void Trig1_next_k_nova(Trig1* unit, int inNumSamples);
 void Trig1_Ctor(Trig1* unit) {
     if (unit->mCalcRate == calc_FullRate && INRATE(0) != calc_FullRate) {
 #ifdef NOVA_SIMD
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Trig1_next_k_nova);
         else
 #endif
             SETCALC(Trig1_next_k);
     } else {
 #ifdef NOVA_SIMD
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Trig1_next_nova);
         else
 #endif
@@ -495,14 +496,14 @@ void Trig_next_k_nova(Trig* unit, int inNumSamples);
 void Trig_Ctor(Trig* unit) {
     if (unit->mCalcRate == calc_FullRate && INRATE(0) != calc_FullRate) {
 #ifdef NOVA_SIMD
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Trig_next_k_nova);
         else
 #endif
             SETCALC(Trig_next_k);
     } else {
 #ifdef NOVA_SIMD
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Trig_next_nova);
         else
 #endif
@@ -702,7 +703,7 @@ void SendReply_Ctor(SendReply* unit) {
     // Pad cmdName so unit->m_values lands on alignof(float) regardless of
     // the OSC address length.
     const size_t cmdNameAllocSize = (unit->m_cmdNameSize + 1) * sizeof(char);
-    const size_t cmdNamePadded = sc_align_up(cmdNameAllocSize, alignof(float));
+    const size_t cmdNamePadded = sc::align_up(cmdNameAllocSize, alignof(float));
     const size_t valuesAllocSize = unit->m_valueSize * sizeof(float);
     char* chunk = (char*)RTAlloc(unit->mWorld, cmdNamePadded + valuesAllocSize);
     ClearUnitIfMemFailed(chunk);
@@ -987,7 +988,7 @@ void Latch_Ctor(Latch* unit) {
 #ifdef NOVA_SIMD
         if (BUFLENGTH == 64)
             SETCALC(Latch_next_ak_nova_64);
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Latch_next_ak_nova);
         else
 #endif
@@ -1069,7 +1070,7 @@ void Gate_Ctor(Gate* unit) {
 #ifdef NOVA_SIMD
         if (BUFLENGTH == 64)
             SETCALC(Gate_next_ak_nova_64);
-        if (((BUFLENGTH & 15) == 0))
+        if (sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Gate_next_ak_nova);
         else
 #endif
@@ -2668,7 +2669,6 @@ static void SendPeakRMS_Dtor(SendPeakRMS* unit) { unit->~SendPeakRMS(); }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C"
 PluginLoad(Trigger) {
 
     DefineSimpleUnit(Trig1);

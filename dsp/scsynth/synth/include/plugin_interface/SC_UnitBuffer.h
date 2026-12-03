@@ -21,7 +21,7 @@ inline SndBuf* sc_unit_buffer_at(const Unit* unit, int64 bufnum) {
         return world->mSndBufs + bufnum;
     const int64 local = bufnum - (int64)world->mNumSndBufs;
     const Graph* parent = unit->mParent;
-    if (local < (int64)parent->localBufNum)
+    if (local < (int64)parent->mNumLocalSndBufs)
         return parent->mLocalSndBufs + local;
     return nullptr;
 }

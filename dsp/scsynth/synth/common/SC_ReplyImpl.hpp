@@ -48,12 +48,33 @@ struct ReplyAddress {
     void* mReplyData;
 };
 
-void null_reply_func(struct ReplyAddress* addr, char* msg, int size);
+inline void null_reply_func(const ReplyAddress* addr, const char* msg, int size) {}
 
-bool operator==(const ReplyAddress& a, const ReplyAddress& b);
+// SuperSonic: mReplyData carries the token a message was sent with, and is the only field that differs
+// between two reply addresses in one World: there is no network address. It is part of the comparison so
+// that two addresses with different tokens are two addresses. hw->mUsers holds the client without a token
+// (NotifyCmd::Stage2), so it has one entry however many times, and with whatever tokens, the client asks.
+inline bool operator==(const ReplyAddress& a, const ReplyAddress& b) {
+    return a.mWorld == b.mWorld && a.mProtocol == b.mProtocol && a.mPort == b.mPort && a.mSocket == b.mSocket
+        && a.mReplyData == b.mReplyData;
+}
 
-bool operator<(const ReplyAddress& a, const ReplyAddress& b);
+inline bool operator<(const ReplyAddress& a, const ReplyAddress& b) {
+    if (a.mWorld != b.mWorld) {
+        return a.mWorld < b.mWorld;
+    }
+    if (a.mPort != b.mPort) {
+        return a.mPort < b.mPort;
+    } else if (a.mSocket != b.mSocket) {
+        return a.mSocket < b.mSocket;
+    } else if (a.mProtocol != b.mProtocol) {
+        return a.mProtocol < b.mProtocol;
+    } else {
+        // Keeps the strict weak ordering consistent with operator== above.
+        return a.mReplyData < b.mReplyData;
+    }
+}
 
-inline void SendReply(struct ReplyAddress* inReplyAddr, char* inBuf, int inSize) {
+inline void SendReply(const ReplyAddress* inReplyAddr, const char* inBuf, int inSize) {
     (inReplyAddr->mReplyFunc)(inReplyAddr, inBuf, inSize);
 }

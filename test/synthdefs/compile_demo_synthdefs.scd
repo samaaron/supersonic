@@ -1,4 +1,7 @@
-var outputDir = "/home/sam/Development/supersonic/dist/synthdefs";
+// Requires sclang from SuperCollider develop c1974f9 or later, whose v3 SynthDefs
+// say how many local buffers and buses a synth holds.
+// Writes into the synthdefs package, wherever this checkout lives.
+var outputDir = "../../packages/supersonic-scsynth-synthdefs/synthdefs".resolveRelative;
 
 // SynthDef for testing UnitCmdDemo unit commands.
 // UnitCmdDemo outputs its 'value' field (set via /u_cmd setValue).

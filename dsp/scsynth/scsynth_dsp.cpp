@@ -51,7 +51,7 @@
 // the server's own.
 #include "SC_Reply.h"
 #include "SC_ReplyImpl.hpp"
-#include "OSC_Packet.h"
+#include "SC_OSC.h"
 
 #include "malloc_aligned.hpp"   // nova: the fallback when a host offers no heap
 
@@ -192,7 +192,7 @@ bool assets_contains(const SupersonicGuest* d, const void* ptr) {
 // scsynth declares these in its own headers with C++ linkage and does not
 // export them anywhere this file can reach, which is the same reason
 // engine_api.h leaves them out and says so. Declared here to match.
-int  PerformOSCMessage(World* world, int size, char* data, ReplyAddress* reply);
+int  PerformOSCMessage(World* world, int size, char* data, const ReplyAddress* reply);
 void PerformOSCBundle(World* world, OSC_Packet* packet);
 
 namespace {
@@ -202,7 +202,7 @@ namespace {
 // the two; a notification's address carries none. The World the message came
 // to rides on the address too (ReplyAddress::mWorld), and names the instance
 // whose host answers.
-void reply_to_host(struct ReplyAddress* addr, char* msg, int size) {
+void reply_to_host(const ReplyAddress* addr, const char* msg, int size) {
     SupersonicGuest* d = addr ? guestOf(addr->mWorld) : nullptr;
     if (!d || !d->host.emit_osc || size <= 0) return;
     const uint32_t token = (uint32_t)(uintptr_t)addr->mReplyData;
@@ -619,7 +619,7 @@ struct Dsp* dsp_new(const DspConfig* config, const DspHost* host, char* err, uin
     options.mNumControlBusChannels = so.numControlBusChannels;
     options.mRealTimeMemorySize    = so.realTimeMemorySize;
     options.mNumRGens              = so.numRGens;
-    options.mLoadGraphDefs         = static_cast<int>(so.loadGraphDefs);
+    options.mLoadGraphDefs         = so.loadGraphDefs != 0;
     options.mVerbosity             = static_cast<int>(so.verbosity);
 
     // A host that needs two renders of one score to agree pins the seeds.
@@ -855,9 +855,7 @@ void dsp_osc(struct Dsp* dsp, const uint8_t* bytes, uint32_t len,
     apply_offset(d, when, block_time);
 
     char* osc = reinterpret_cast<char*>(const_cast<uint8_t*>(bytes));
-    // A bundle starts with "#bundle\0"; anything else is a single message.
-    const bool is_bundle = len >= 8 && std::memcmp(bytes, "#bundle", 8) == 0;
-    if (is_bundle) {
+    if (OSC_IsBundle(osc, (int)len)) {
         OSC_Packet packet = {};
         packet.mData      = osc;
         packet.mSize      = (int)len;

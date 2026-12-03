@@ -68,8 +68,10 @@ SCBool UnitDef_AddCmdEx(struct InterfaceTable* inTable, const char* inUnitDefNam
 bool PlugIn_DefineCmd(struct InterfaceTable* inTable, const char* inCmdName, PlugInCmdFunc inFunc, void* inUserData);
 }
 
-SCErr Unit_DoCmd(World* inWorld, int inSize, const char* inData, ReplyAddress* inReplyAddr);
-void Unit_RunCommand(const UnitCmd* cmd, Unit* unit, sc_msg_iter* msg, ReplyAddress* inReplyAddr);
+SCErr PlugIn_DoCmd(World* inWorld, int inSize, const char* inArgs, const ReplyAddress* inReply);
+
+SCErr Unit_DoCmd(struct World* inWorld, int inSize, const char* inData, const ReplyAddress* inReplyAddr);
+void Unit_RunCommand(const UnitCmd* cmd, Unit* unit, sc_msg_iter* msg, const ReplyAddress* inReplyAddr);
 
 inline int32* GetKey(UnitCmd* inCmd) { return inCmd->mCmdName; }
 inline int32 GetHash(UnitCmd* inCmd) { return inCmd->mHash; }

@@ -1513,7 +1513,6 @@ void GVerb_next(GVerb* unit, int inNumSamples) {
     unit->earlylevelslope = unit->taillevelslope = unit->drylevelslope = 0.f;
 }
 
-extern "C"
 PluginLoad(Reverb) {
     DefineSimpleUnit(FreeVerb);
     DefineSimpleUnit(FreeVerb2);

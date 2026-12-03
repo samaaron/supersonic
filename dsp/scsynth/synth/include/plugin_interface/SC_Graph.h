@@ -66,17 +66,19 @@ struct Graph {
 
     struct RGen* mRGen;
 
-    struct Unit* mLocalAudioBusUnit;
-    struct Unit* mLocalControlBusUnit;
-
+    uint32 mNumLocalSndBufs;
     SndBuf* mLocalSndBufs;
-    int localBufNum;
-    int localMaxBufNum;
+
+    uint32 mNumLocalAudioBusChannels;
+    uint32 mNumLocalControlBusChannels;
+
+    float* mLocalAudioBus;
+    int64* mLocalAudioBusTouched;
+    void* mLocalAudioBusMemory; // private
+
+    float* mLocalControlBus;
+    int64* mLocalControlBusTouched;
 
     void* mPrivate;
 };
 typedef struct Graph Graph;
-
-// SuperSonic: Graph_Ctor carves a synth's arrays from the memory after its
-// Graph, each starting on kSCVectorAlign (GraphDef_SetAllocSizes).
-constexpr size_t kSCGraphHeaderSize = sc_align_up(sizeof(Graph), kSCVectorAlign);

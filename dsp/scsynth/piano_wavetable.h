@@ -27,7 +27,7 @@ extern "C" {
 #endif
 
 int supersonic_meth_piano_wavetable(struct World* inWorld, int inSize, const char* inData,
-                                    struct ReplyAddress* inReply);
+                                    const struct ReplyAddress* inReply);
 
 /* The plugin's own minimum (MdaUGens.cpp): a shorter table is not a table. */
 size_t supersonic_piano_wavetable_min_frames(void);

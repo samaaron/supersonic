@@ -257,7 +257,6 @@ void MdaPiano_next(MdaPiano *unit, int inNumSamples)
 ////////////////////////////////////////////////////////////////////
 
 // the load function is called by the host when the plug-in is loaded
-extern "C"
 PluginLoad(Mda)
 {
 

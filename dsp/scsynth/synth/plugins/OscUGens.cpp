@@ -3520,7 +3520,6 @@ void CantorFill(World* world, struct SndBuf* buf, struct sc_msg_iter* msg) {
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C"
 PluginLoad(Osc) {
 
     DefineSimpleUnit(DegreeToKey);

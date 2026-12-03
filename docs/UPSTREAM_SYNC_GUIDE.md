@@ -1,9 +1,9 @@
 # Supersonic ↔ SuperCollider Upstream Sync Guide
 
-**Last Updated**: 2026-10-30
-**Last Sync Commit**: 9a749de
-**Upstream Branch**: supercollider/develop (tracked to 2026-10-30)
-**Verified Against**: SuperCollider 3.15.0-dev (develop HEAD 9a749de)
+**Last Updated**: 2026-12-03
+**Last Sync Commit**: c1974f9
+**Upstream Branch**: supercollider/develop (tracked to 2026-12-03)
+**Verified Against**: SuperCollider 3.15.0-dev (develop HEAD c1974f9)
 
 ---
 
@@ -123,7 +123,7 @@ date: upstream merges branches whose commits carry older dates, and a
 `--since` date filter can miss them.
 
 ```bash
-LAST_SYNC_COMMIT="9a749de"   # top of this file
+LAST_SYNC_COMMIT="c1974f9"   # top of this file
 
 # View all upstream commits since then
 git log --oneline "$LAST_SYNC_COMMIT"..supercollider/develop
@@ -321,7 +321,7 @@ Upstream code assumes a well-formed SynthDef. SuperSonic does not: any input can
 - A buffer number is looked up with `sc_unit_buffer` or `sc_unit_buffer_at` (`SC_UnitBuffer.h`), never by indexing `mSndBufs` or `mLocalSndBufs`.
 - A count a unit reads from its own inputs (a name length, a number of channels or stages) is checked with `ClearUnitIfInputsMissing` before anything is read or allocated; a count of the synth's controls with `ClearUnitIfMissing(..., "controls")`.
 - A unit's ports are read through `IN`, `OUT`, `INRATE`, `INBUFLENGTH` and `INWIRE` (`SC_Unit.h`), which are bounds-checked, not through `mInBuf`, `mOutBuf`, `mInput` or `mOutput`.
-- Every buffer a unit is handed starts on `kSCVectorAlign` (`SC_Wire.h`), a wire's single value included: `Wire` keeps `mScalarValue` first and its `alignas`, a synth's arrays start on it (`kSCGraphHeaderSize`, `GraphDef_SetAllocSizes`), and every block the pool hands out starts on it, with the pool off too: on 64 bytes with 64-bit pointers, 32 bytes past them with 32-bit ones. `test_unit_buffer_alignment.cpp` and `test_alloc_pool.cpp` hold it.
+- Every buffer a unit is handed starts on `kSCVectorAlign` (`SC_Wire.h`), a wire's single value included: `Wire` keeps `mScalarValue` first and its `alignas`, `Graph_Ctor`'s `sc::linear_allocator` starts each of a synth's arrays on its type's alignment, the wires' included (`GraphDef_SetAllocSizes` counts the padding), and every block the pool hands out starts on it, with the pool off too: on 64 bytes with 64-bit pointers, 32 bytes past them with 32-bit ones. `test_unit_buffer_alignment.cpp` and `test_alloc_pool.cpp` hold it.
 
 Apply them by hand to code taken in. Then `test/native/test_ugen_ports.cpp` plays every unit type with no inputs, with extreme inputs and with control-rate inputs, and the fuzz targets play SynthDefs and set controls: run them under UBSan to catch a conversion or a phase step that was missed. To find where a memory error happens, use a build configured with `-DDISABLE_MEMORY_POOLS` added to ASan and UBSan flags: every real-time allocation is then a `malloc`, so an overrun is reported at the unit that made it, not units later.
 
@@ -330,7 +330,7 @@ Apply them by hand to code taken in. Then `test/native/test_ugen_ports.cpp` play
 Keep these when merging; each is also a candidate to send upstream.
 
 - `AllocPool::Alloc`: a request larger than any chunk could split one (the remainder was cut to `int`).
-- Buffer lookup: every copy let a local buffer number one past the last through (`<=`), some read unfilled `MaxLocalBufs` slots, and PartConv indexed the World's buffers with a local number. All copies are now `sc_unit_buffer`.
+- Buffer lookup: every copy let a local buffer number one past the last through (`<=`), some read local buffer slots no LocalBuf had filled, and PartConv indexed the World's buffers with a local number. All copies are now `sc_unit_buffer`.
 - `PV_PhaseShift` was registered with `PV_Unit`'s size and wrote past it.
 - `Unit_New` gives every unit a calc function (zero its outputs) until its constructor sets one.
 - A synth's memory ends a block on from its last byte, so a unit reading a block from an input that is not audio rate stays inside it; GraphDef variants take the reblock settings.
@@ -346,8 +346,7 @@ Keep these when merging; each is also a candidate to send upstream.
 - DelTapRd: every read wraps into the buffer (a delay longer than the buffer read before it).
 - Vibrato and XLine: a negative delay, attack or duration wrote past a one-sample output.
 - Limiter and Normalizer: a lookahead of 0 hung the audio thread.
-- LocalBuf channel and frame counts; `MaxLocalBufs` count and zeroed slots; SetBuf's offset; GrainTap's buffer number before its first lookup; the grain window macros (assert-only range check).
-- A synth's local buffer slots are freed by `Graph_Dtor`, once. `LocalBuf_Dtor` freed them when the count of LocalBufs holding a slot was 1 or less, so a synth with more LocalBufs than slots freed them once for each LocalBuf that got none, and a synth with `MaxLocalBufs` and no LocalBuf never freed them.
+- LocalBuf: a buffer whose frames times channels overflow (`LocalBuf_allocBuffer`; upstream checks each count alone); SetBuf's offset; GrainTap's buffer number before its first lookup; the grain window macros (assert-only range check).
 - DegreeToKey: a negative index on a multiple of the table size read one past the table.
 - PitchShift window size; Gendy memory size; Pitch bins per octave; PV temporary buffer when the pool is full; LocalIn flag alignment; OffsetOut's saved samples when there are none.
 - `Graph_Ctor`: a resample factor that is not a number divided by zero; a factor is at most 64 (`kMaxResampleFactor`).
@@ -364,6 +363,11 @@ Keep these when merging; each is also a candidate to send upstream.
 - `bufAlloc`: an allocation that failed set the buffer's data to null and kept its old frames, channels and samples, so the next `/b_gen` on it wrote to null. It now leaves the buffer as it was.
 - `Msg_GetNode`: the `u` step of a node path took the root group's parent through a null pointer. It now names no node.
 - `/g_head`, `/g_tail`, `/n_before`, `/n_after`, `/n_order` (and the unregistered `meth_g_insert`): a group could be moved into itself or a group inside it, the root group could be moved, and a node could be moved beside itself or the root. The first two made a cycle that freeing, querying and calculating walk for ever (a stack overflow); the last left a node out of its list with links into it. Such a move is now refused (`Node_CanMoveInto`, `Node_CanMoveBeside`).
+- A SynthDef's local buffer and bus counts are at most 65536 each, refused when read (`GraphDef_Read`). The synth's size is worked out from them in a `size_t`, 32 bits on wasm32: a count large enough wrapped it, and `Graph_Ctor` built the synth past the end of its memory.
+- `Graph_Ctor`: a synth's local audio bus, channels times block size, is worked out in 64 bits, and one that does not fit is refused as one the pool cannot hold.
+- `LocalIn` and `LocalOut` take any number of inputs: upstream asserts one per channel, at least one. With none, nothing is read or written, and a default with no input reads as 0.
+- `Graph_Dtor`'s check that every local buffer was released prints the slot it names; upstream's format has a `%d` and no argument for it.
+- `OSC_IsBundle` (`SC_OSC.h`), the one test for a bundle, compares the eight bytes `#bundle\0`. Upstream's `checkIfBundle` read them as `int32`s from a pointer that need not be aligned for that.
 
 ---
 
@@ -588,7 +592,7 @@ git checkout main
 git status  # ensure clean working directory
 
 # 2. Find commits since last sync (Last Sync Commit, top of this file)
-LAST_SYNC_COMMIT="9a749de"
+LAST_SYNC_COMMIT="c1974f9"
 git log --reverse --oneline "$LAST_SYNC_COMMIT"..supercollider/develop -- \
     server/scsynth server/plugins \
     include/server include/plugin_interface include/common common/ \
@@ -711,6 +715,51 @@ server/scsynth/SC_Rate.cpp        # Rate structures
 ---
 
 ## Reference: Previous Sync Summary
+
+### Full sync — develop c1974f9 (2026-12-03)
+
+Reviewed `9a749de..c1974f9` (56 upstream commits, 21 touching scsynth paths).
+Each was merged one commit at a time with `git merge-file`, as in the sync
+below.
+
+**Applied:**
+- `996be35`, `0a6dd2f`, `f869173` Local buffers and buses ([PR #7873](https://github.com/supercollider/supercollider/pull/7873)) — a version 3 SynthDef now says how many local buffers, local audio bus channels and local control bus channels its synth holds, and the synth is made with them. LocalBuf takes the slot it fills as its first input; MaxLocalBufs only warns; LocalIn and LocalOut use the synth's buses; the plugin API version is 8. 🟠 A version 1 or 2 SynthDef carries no counts, so its LocalBuf, LocalIn and LocalOut print an error and do nothing, as in scsynth 3.15 ([SCSYNTH_DIFFERENCES.md](SCSYNTH_DIFFERENCES.md)). SuperSonic follows upstream here rather than working the counts out for old SynthDefs, and its own SynthDefs were made again (below). Adapted:
+  - the counts are at most 65536 each, refused when read: the synth's size is a `size_t`, 32 bits on wasm32, and a large count wrapped it (section 6).
+  - the local audio bus size is worked out in 64 bits; LocalBuf refuses frames times channels that overflow; LocalIn and LocalOut take any number of inputs where upstream asserts; `Graph_Dtor`'s check prints the slot it names (all section 6).
+  - every local buffer lookup stays `sc_unit_buffer`.
+- `738e245` Rates inside the synth ([PR #7868](https://github.com/supercollider/supercollider/pull/7868)) — 🔴 a reblocked or resampled synth's two Rates were a second allocation from the real-time pool, never checked: with room in the pool for the synth and none for its Rates, the audio thread wrote through a null pointer. They are now part of the synth's own memory.
+- `5cf5e76`, `23d12fd`, `bf710c6`, `374195d` linear allocator, aligned synth memory, `sc_align.hpp`, `sc::is_aligned` — `Graph_Ctor` takes each of a synth's arrays from `sc::linear_allocator`, aligned to its type. SuperSonic's own `sc_align_up` and its padding of the synth's header give way to upstream's; `Wire` keeps its `alignas(kSCVectorAlign)` (section 5), and the allocator lines the wires up on it.
+- `a151444` networking refactor — `OSC_Packet.h` becomes `SC_OSC.h`, reply addresses are `const` throughout, `SC_Reply.cpp`'s operators move into `SC_ReplyImpl.hpp`, and `PerformCompletionMsg` asks the packet whether it is a bundle. Adapted:
+  - `SC_OSC.cpp` and the ports are not built: a host hands the engine each packet. `SC_OSC.h` keeps the `OSC_Packet` and `OSC_IsBundle`, the one test for a bundle (section 6).
+  - `SendDone`, `SendFailure` and their variants take a `const ReplyAddress*`; the piano's command passes its address to `fDoAsynchronousCommand`, which takes `void*`, as upstream's commands do.
+  - the unused second copy of `SC_CoreAudio.h` (`include/server/`) is gone, and so is `SC_OscUtils.hpp`, which only upstream's ports use (`91d2304` moves it beside them).
+- `038f305` building without networking — `NO_NETWORKING` is set for the engine, in place of `SC_Stubs.cpp`'s Asio stubs.
+- `350d990` static plugins — `plugins/SC_StaticPlugins.h` loads the same UGens as SuperSonic's own list did; `NO_X11` is set, so it leaves out the UI UGens; `initializeLibrary` and `deinitializeLibrary` are upstream's names.
+- `654c970` server options — `mLoadGraphDefs` is a `bool`; the rest is scsynth's `main`, not built.
+- `97e4952`, `bcd5281` endianness and byte swapping; `std::memcpy` in place of union type punning in `ReadWriteMacros.h`.
+- `3acf3b3`, `a9d1ff7`, `f2d34f7`, `6578040` — old Windows code, the `IN` and `OUT` macros, `SC_Codecvt.hpp` on C++17, dead code in `SC_Graph.cpp`.
+
+**Not applicable:**
+- `0c5a96d`, `75a3fc2` — CMake. The other 35 — sclang, the class library (`d1a931e` adds `SynthDefV1` and `SynthDefV2` for writing the old formats), IDE, supernova, help.
+
+**SynthDefs made again**, with sclang built from develop c1974f9 (`-DSC_QT=OFF -DSC_IDE=OFF -DSUPERNOVA=OFF`; on macOS it needs `-DCMAKE_EXE_LINKER_FLAGS="-framework Foundation"` to link):
+- `test/synthdefs/reblock_resample/` (11) and `versions/test_*_v3`: each 12 bytes longer, for the counts. The v1 and v2 fixtures came out byte for byte as before; `compile_version_synthdefs.scd` writes them with `SynthDefV1` and `SynthDefV2`.
+- `packages/supersonic-scsynth-synthdefs`: the `fft_*` SynthDefs, `number` and `u_cmd_test`; `compile_fft_synthdefs.scd` and `compile_demo_synthdefs.scd` now write into the package.
+- Sonic Pi's `:autotuner`, `:ping_pong` and `:flanger`, in the package: version 2 SynthDefs with LocalBuf, LocalIn and LocalOut. The flanger, an Overtone design, was ported to sclang (`etc/synthdefs/designs/supercollider/flanger.scd` in Sonic Pi). Checked against scsynth 3.14.0-rc1 playing the SynthDefs they replace, the same input and controls on each: `:autotuner` and `:ping_pong` have the same units, inputs and controls once the local buffer plumbing is set aside. `:ping_pong` plays the same samples, and `:autotuner` too at its defaults; shifting to a note it is within 5e-5, from GrainBuf's loop phase, which SuperSonic works out with `fmod` (section 6, `sc_gloop`). `:flanger` is within one float rounding step, and with a 0.9 feedback slide within 4e-6.
+
+**Found upstream, to report:**
+- the local counts wrap a 32-bit `size_t` (as above): develop only.
+- `Graph_Dtor`'s check has a `%d` with no argument.
+- `SynthDefV1` and `SynthDefV2` write LocalBuf with the new inputs (slot, channels, frames) and MaxLocalBufs after it, so a version 1 or 2 SynthDef with a LocalBuf that develop writes does not play on a released scsynth.
+- sclang without Qt does not link on macOS: nothing links the Foundation framework.
+
+**Testing:**
+- `test/native/test_local_buffers_buses.cpp` (new): LocalBuf makes the buffer its SynthDef has room for, refuses a slot out of range or taken, and does nothing in a version 2 SynthDef or with two inputs; LocalOut to LocalIn at control and audio rate; LocalIn's default; LocalIn in a version 2 SynthDef and with too many channels; an audio bus the pool cannot hold; counts over 65536 or under 0 refused (red without the limit).
+- `test_reblock_resample.cpp`: a resampled synth started with only its own size free in the pool is made and runs.
+- `test_ugen_ports.cpp`: the local buffer cases rewritten for version 3. `test_sc_msg_iter.cpp`: upstream's round trip of one argument of each type. `test_completion_message.cpp`: a completion bundle, a nested one too, is performed as a bundle.
+- Native (`SuperSonicNativeTests`, random order): 751 test cases, all passed.
+- wasm: the engine compiles for wasm32 with no warnings. Web (Playwright), the twelve spec files the sync touches (SynthDef versions, reblock and resample, completion messages, OSC commands, audio capture, multichannel output, the pool, big FX bundles, reply buffers, the piano, `rand_buf`) on both transports: 196 passed, 48 skipped (SAB-only cases on postMessage), none failed. The whole web suite runs in CI.
+- NIF (`scripts/test-nif.sh`): 30 tests, 0 failures.
 
 ### Full sync — develop 9a749de (2026-10-30)
 
@@ -1199,8 +1248,8 @@ static of any of these kinds treats it the same way:
    counters, `mDumpTabCount`, `mLastGraphDefError`, and the **registries**
    upstream keeps process-wide: `mInterfaceTable` (this World's copy of the
    table, naming the World), `mCmdLib`, `mCmdArray`, `mUnitDefLib`,
-   `mBufGenLib`, `mPlugInCmds`, `mGroupNodeDef`. `initialize_library(World*)`
-   builds them from the plugins' loads and `deinitialize_library(World*)`
+   `mBufGenLib`, `mPlugInCmds`, `mGroupNodeDef`. `initializeLibrary(World*)`
+   builds them from the plugins' loads and `deinitializeLibrary(World*)`
    frees them (`SC_Lib_Cintf.cpp`).
 2. **Constants** where upstream fills a table at load. The sine tables
    (`Samp.hpp`), the polar LUTs (`SC_Complex.h`) and the FFT windows and
@@ -1272,7 +1321,6 @@ upstream code that uses them:
 
 | Upstream (Boost) | SuperSonic replacement |
 |---|---|
-| `#include <boost/align/is_aligned.hpp>` + `boost::alignment::is_aligned(BUFLENGTH, 16)` | `((BUFLENGTH & 15) == 0)` (no include) |
 | `boost::optional<T>` / `<boost/optional.hpp>` | `std::optional<T>` / `<optional>` |
 | `boost::enable_if_c<C, T>::type` / `boost::disable_if_c<C, T>::type` | `std::enable_if<C, T>::type` / `std::enable_if<!C, T>::type` (`<type_traits>`) |
 | `<boost/predef/hardware.h>` + `BOOST_HW_SIMD_X86 >= BOOST_HW_SIMD_X86_SSE_VERSION` | `defined(__SSE__) \|\| defined(_M_X64) \|\| (defined(_M_IX86_FP) && _M_IX86_FP >= 1)` |
@@ -1281,8 +1329,9 @@ upstream code that uses them:
 | `boost::iequals` (in `SC_SndFileHelpers.hpp`) | local ASCII `iequals` helper defined in the same file |
 
 Files converted (2026-08-04): `plugins/{Pan,Trigger,BinaryOp,Delay,LF,IO,UnaryOp}UGens.cpp`,
-`server/SC_CoreAudio.h` + `include/server/SC_CoreAudio.h`, `server/SC_World.cpp`,
+`server/SC_CoreAudio.h`, `server/SC_World.cpp`,
 `server/SC_HiddenWorld.h`, `common/malloc_aligned.hpp`, `common/SC_SndFileHelpers.hpp`.
+Upstream replaced `boost::alignment::is_aligned` with its own `sc::is_aligned` (`sc_align.hpp`, develop 374195d), which SuperSonic now uses as upstream does.
 
 Never reintroduce a `boost/` include into `dsp/scsynth/synth` — the build has no
 resolver for it, and keeping the engine Boost-free is part of keeping the
@@ -1301,11 +1350,10 @@ grep -rn "__EMSCRIPTEN__" dsp/scsynth/
 
 Current `__EMSCRIPTEN__` sites in upstream files:
 
-- **SC_CoreAudio.h** (both copies): `SC_AUDIO_API_WEBAUDIO` selection
+- **SC_CoreAudio.h**: `SC_AUDIO_API_WEBAUDIO` selection
 - **SC_Endian.h**, **SC_Platform.h**: wasm endianness and `SCP_TARGET_WASM`
-- **SC_OscUtils.hpp**: `kWeb` in the reply-address dump
 
-SuperSonic's own files use it too: **SC_Stubs.cpp** (native-only stubs) and **scsynth_dsp.cpp**.
+SuperSonic's own files use it too: **scsynth_dsp.cpp**.
 
 ---
 

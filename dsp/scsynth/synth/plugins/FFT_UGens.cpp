@@ -76,7 +76,7 @@ void FFTTrigger_next(FFTTrigger* unit, int inNumSamples);
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
-static int FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
+static bool FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
     World* world = unit->mWorld;
 
     const float fbufnum = ZIN0(0);
@@ -93,7 +93,7 @@ static int FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
         if (unit->mWorld->mVerbosity > -1) {
             Print("FFTBase_Ctor error: Buffer %i not initialised.\n", bufnum);
         }
-        return 0;
+        return false;
     }
 
     unit->m_fftsndbuf = buf;
@@ -113,22 +113,22 @@ static int FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
     // allow it.
     if (!ISPOWEROFTWO(unit->m_fullbufsize)) {
         Print("FFTBase_Ctor error: buffer size (%i) not a power of two.\n", unit->m_fullbufsize);
-        return 0;
+        return false;
     } else if (!ISPOWEROFTWO(unit->m_audiosize)) {
         Print("FFTBase_Ctor error: audio frame size (%i) not a power of two.\n", unit->m_audiosize);
-        return 0;
+        return false;
     } else if (unit->m_audiosize < SC_FFT_MINSIZE
                || (((int)(unit->m_audiosize / FULLBUFLENGTH)) * FULLBUFLENGTH != unit->m_audiosize)) {
         Print("FFTBase_Ctor error: audio frame size (%i) not a multiple of the block size (%i).\n", unit->m_audiosize,
               FULLBUFLENGTH);
-        return 0;
+        return false;
     }
 
     unit->m_pos = 0;
 
     ZOUT0(0) = ZIN0(0);
 
-    return 1;
+    return true;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////

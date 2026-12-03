@@ -30,6 +30,10 @@ constexpr int8_t kScalar = 0;
 constexpr int8_t kControl = 1;
 constexpr int8_t kAudio = 2;
 
+// What each generated def gives its synth, so LocalBuf, LocalIn and LocalOut
+// take their slots and channels rather than refusing for want of them.
+constexpr Locals kLocals{4, 4, 4};
+
 std::vector<std::string> everyUnitType(EngineFixture& fx) {
     std::vector<std::string> names;
     const auto* lib = guestWorld(fx)->hw->mUnitDefLib;
@@ -52,7 +56,7 @@ std::vector<uint8_t> bareUnit(const char* name, const std::string& ugen, int8_t 
     d.str(ugen.c_str()).i8(rate).i32(0).i32(outputs).i16(0);
     for (int32_t o = 0; o < outputs; ++o) d.i8(rate);
     d.i16(0);                                          // no variants
-    return d.bytes();
+    return asVersion3(d.bytes(), 0, 1.f, kLocals);
 }
 
 // One def holding one `ugen` at `rate`, with `inputs` inputs all the
@@ -70,7 +74,7 @@ std::vector<uint8_t> unitGiven(const char* name, const std::string& ugen, int8_t
     for (int32_t i = 0; i < inputs; ++i) d.i32(-1).i32(0);
     for (int32_t o = 0; o < outputs; ++o) d.i8(rate);
     d.i16(0);                                          // no variants
-    return d.bytes();
+    return asVersion3(d.bytes(), 0, 1.f, kLocals);
 }
 
 // One def holding a control and one `ugen` at `rate`, with `inputs` inputs all
@@ -91,7 +95,7 @@ std::vector<uint8_t> unitFedByControl(const char* name, const std::string& ugen,
     for (int32_t i = 0; i < inputs; ++i) d.i32(0).i32(0);
     for (int32_t o = 0; o < outputs; ++o) d.i8(rate);
     d.i16(0);                                          // no variants
-    return d.bytes();
+    return asVersion3(d.bytes(), 0, 1.f, kLocals);
 }
 
 void startNode(EngineFixture& fx, const char* def) {
@@ -277,21 +281,19 @@ TEST_CASE("UGen ports: Pitch given a minimum frequency its period cannot double 
     stillRunning(fx);
 }
 
-// MaxLocalBufs makes a synth's local buffer slots and each LocalBuf takes one.
-// A SynthDef can hold more LocalBufs than slots, or none, or put them first.
-TEST_CASE("UGen ports: a synth's local buffer slots are freed once, however many LocalBufs it has", "[ugen_ports]") {
+// A version 3 def says how many local buffers its synth holds, and each
+// LocalBuf fills the one its first input names. A SynthDef can name one slot
+// from several LocalBufs, or give LocalBufs no slots at all.
+TEST_CASE("UGen ports: LocalBufs sharing a synth's local buffer free it once", "[ugen_ports]") {
     EngineFixture fx;
-    const UnitSpec slots{"MaxLocalBufs", kScalar, {{-1, 0}}, 1};   // one slot
-    const UnitSpec buffer{"LocalBuf", kScalar, {{-1, 0}, {-1, 1}}, 1};   // one channel, 64 frames
+    const UnitSpec buffer{"LocalBuf", kScalar, {{-1, 0}, {-1, 1}, {-1, 2}}, 1};   // slot 0, one channel, 64 frames
     std::vector<UnitSpec> units;
-    SECTION("two LocalBufs for one slot") { units = {slots, buffer, buffer}; }
-    SECTION("four LocalBufs for one slot") { units = {slots, buffer, buffer, buffer, buffer}; }
-    SECTION("LocalBufs before the slots are made") { units = {buffer, buffer, slots}; }
-    SECTION("slots and no LocalBuf") { units = {slots}; }
-    SECTION("LocalBufs and no slots") { units = {buffer, buffer}; }
-    SECTION("the slots declared twice") { units = {slots, slots, buffer, buffer}; }
-    REQUIRE(loads(fx, graphDef("localbufs", {1.0f, 64.0f}, units)));
-    // Many synths, so slots that are never freed run the pool out.
+    Locals locals{1};
+    SECTION("two LocalBufs for one slot") { units = {buffer, buffer}; }
+    SECTION("four LocalBufs for one slot") { units = {buffer, buffer, buffer, buffer}; }
+    SECTION("LocalBufs and no slots") { units = {buffer, buffer}; locals = {}; }
+    REQUIRE(loads(fx, graphDefV3("localbufs", {0.0f, 1.0f, 64.0f}, units, 0, 1.f, locals)));
+    // Many synths, so a buffer never freed, or freed twice, shows in the pool.
     for (int32_t round = 0; round < 400; ++round) {
         startNode(fx, "localbufs");
         fx.pumpBlock(2);
@@ -304,15 +306,15 @@ TEST_CASE("UGen ports: a synth's local buffer slots are freed once, however many
 // Seen on a build with the real-time pool: one without it has no pool to run out.
 TEST_CASE("UGen ports: local buffer slots no LocalBuf took are freed with the synth", "[ugen_ports]") {
     EngineFixture fx;
-    // 65536 slots, the most MaxLocalBufs makes: megabytes for each synth.
-    const UnitSpec slots{"MaxLocalBufs", kScalar, {{-1, 0}}, 1};
-    REQUIRE(loads(fx, graphDef("slots_only", {65536.0f}, {slots})));
-    // The same slots, one LocalBuf (one channel, 64 frames), and its buffer
-    // number written to control bus 0: -1 when it got no buffer.
-    REQUIRE(loads(fx, graphDef("slots_used", {65536.0f, 1.0f, 64.0f, 0.0f},
-                               {slots,
-                                {"LocalBuf", kScalar, {{-1, 1}, {-1, 2}}, 1},
-                                {"Out", kControl, {{-1, 3}, {1, 0}}, 0}})));
+    // 65536 slots, the most a def may give: megabytes for each synth.
+    const Locals slots{65536};
+    REQUIRE(loads(fx, graphDefV3("slots_only", {0.0f}, {{"DC", kControl, {{-1, 0}}, 1}}, 0, 1.f, slots)));
+    // The same slots, one LocalBuf (slot 0, one channel, 64 frames), and its
+    // buffer number written to control bus 0: -1 when it got no buffer.
+    REQUIRE(loads(fx, graphDefV3("slots_used", {0.0f, 1.0f, 64.0f},
+                                 {{"LocalBuf", kScalar, {{-1, 0}, {-1, 1}, {-1, 2}}, 1},
+                                  {"Out", kControl, {{-1, 0}, {0, 0}}, 0}},
+                                 0, 1.f, slots)));
     const auto localBufferNumber = [&fx] {
         startNode(fx, "slots_used");
         fx.pumpBlock(2);

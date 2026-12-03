@@ -20,7 +20,6 @@
 
 
 #include "SC_Lib_Cintf.h"
-#include "SC_CoreAudio.h"
 #include "SC_UnitDef.h"
 #include "SC_BufGen.h"
 #include "SC_World.h"
@@ -30,7 +29,7 @@
 
 // TAU NOTE: Dynamic plugin loading code has been removed.
 // SuperSonic compiles with -DSTATIC_PLUGINS — all UGen plugins are statically
-// linked and loaded via direct function calls in initialize_library().
+// linked and loaded by loadStaticPlugins() (plugins/SC_StaticPlugins.h) in initializeLibrary().
 // The upstream SC_Lib_Cintf.cpp contains additional code for:
 //   - PlugIn_Load() / PlugIn_LoadDir() — dynamic loading via dlopen/LoadLibrary
 //   - checkAPIVersion() / checkServerVersion() — runtime API version checks
@@ -46,57 +45,14 @@
 void initMiscCommands(World* inWorld);
 
 #ifdef STATIC_PLUGINS
-// Plugin loader function declarations - these are defined in the plugin files
-extern "C" {
-    void IO_Load(InterfaceTable* table);
-    void Osc_Load(InterfaceTable* table);
-    void Delay_Load(InterfaceTable* table);
-    void BinaryOp_Load(InterfaceTable* table);
-    void Filter_Load(InterfaceTable* table);
-    void Gendyn_Load(InterfaceTable* table);
-    void LF_Load(InterfaceTable* table);
-    void Noise_Load(InterfaceTable* table);
-    void MulAdd_Load(InterfaceTable* table);
-    void Grain_Load(InterfaceTable* table);
-    void Pan_Load(InterfaceTable* table);
-    void Reverb_Load(InterfaceTable* table);
-    void Trigger_Load(InterfaceTable* table);
-    void UnaryOp_Load(InterfaceTable* table);
-#    ifndef NO_LIBSNDFILE
-    void DiskIO_Load(InterfaceTable* table);
-#    endif
-    void Test_Load(InterfaceTable* table);
-    void PhysicalModeling_Load(InterfaceTable* table);
-    void Demand_Load(InterfaceTable* table);
-    void DynNoise_Load(InterfaceTable* table);
-    void FFT_UGens_Load(InterfaceTable* table);
-    // void iPhone_Load(InterfaceTable* table);      // Not needed for WASM
-    // sc3-plugins
-    void Distortion_Load(InterfaceTable* table);
-    void Mda_Load(InterfaceTable* table);
-}
-// demo plugins (for testing plugin/unit commands)
-// Note: NOT extern "C" - must match C++ linkage of PluginLoad() macro
-void DemoUGens_Load(InterfaceTable* table);
-// Session-clock UGens (TempoBPM / TempoPhase). C++ linkage to match the
-// PluginLoad() macro. Registered on EVERY build now: they read the clock
-// mirror tau publishes, so there is no longer a "no-Link build" in
-// which they would have nothing to report.
-void LinkUGen_Load(InterfaceTable* table);
-// SPLimiter: look-ahead limiter for the master bus. C++ linkage to
-// match the PluginLoad() macro.
-void SPLimiterUGen_Load(InterfaceTable* table);
-
-extern void DiskIO_Unload();
-extern void UIUGens_Unload();
+#    include "../plugins/SC_StaticPlugins.h"
 #endif // STATIC_PLUGINS
 
 // SuperSonic (plural guest): every entry of a World's registry, given back to the World's heap, then the
 // table; a unit definition's own commands first.
-void deinitialize_library(World* inWorld) {
-#if defined(STATIC_PLUGINS) && !defined(NO_LIBSNDFILE)
-    DiskIO_Unload();
-    UIUGens_Unload();
+void deinitializeLibrary(World* inWorld) {
+#ifdef STATIC_PLUGINS
+    unloadStaticPlugins();
 #endif // STATIC_PLUGINS
     HiddenWorld* hw = inWorld->hw;
     if (hw->mUnitDefLib) {
@@ -132,7 +88,7 @@ void deinitialize_library(World* inWorld) {
 
 // SuperSonic (plural guest): the World's registries, from its heap, filled by the plugins' loads through
 // the World's own copy of the interface table (which names the World).
-void initialize_library(World* inWorld) {
+void initializeLibrary(World* inWorld) {
     HiddenWorld* hw = inWorld->hw;
     GuestMalloc* heap = &hw->mGuestMalloc;
     hw->mCmdLib = guest_new<HashTable<SC_LibCmd, GuestMalloc>>(inWorld, heap, 64, true);
@@ -143,38 +99,6 @@ void initialize_library(World* inWorld) {
     initMiscCommands(inWorld);
 
 #ifdef STATIC_PLUGINS
-    InterfaceTable* table = &hw->mInterfaceTable;
-    IO_Load(table);
-    Osc_Load(table);
-    Delay_Load(table);
-    BinaryOp_Load(table);
-    Filter_Load(table);
-    Gendyn_Load(table);
-    LF_Load(table);
-    Noise_Load(table);
-    MulAdd_Load(table);
-    Grain_Load(table);
-    Pan_Load(table);
-    Reverb_Load(table);
-    Trigger_Load(table);
-    UnaryOp_Load(table);
-#    ifndef NO_LIBSNDFILE
-    DiskIO_Load(table);
-#    endif
-    PhysicalModeling_Load(table);
-    Test_Load(table);
-    Demand_Load(table);
-    DynNoise_Load(table);
-#    if defined(SC_IPHONE) && !TARGET_IPHONE_SIMULATOR
-    // iPhone_Load(table);  // Not needed for WASM
-#    endif
-    FFT_UGens_Load(table);
-    // sc3-plugins
-    Distortion_Load(table);
-    Mda_Load(table);
-    // demo plugins (for testing plugin/unit commands)
-    DemoUGens_Load(table);
-    LinkUGen_Load(table);
-    SPLimiterUGen_Load(table);
+    loadStaticPlugins(&hw->mInterfaceTable);
 #endif // STATIC_PLUGINS
 }

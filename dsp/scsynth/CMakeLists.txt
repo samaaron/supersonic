@@ -41,7 +41,6 @@ endif()
 set(SCSYNTH_COMMON_SOURCES
     synth/common/SC_AllocPool.cpp
     synth/common/SC_Errors.cpp
-    synth/common/SC_Reply.cpp
     synth/common/SC_ServerBootDelayWarning.cpp
     synth/common/SC_StringBuffer.cpp
     synth/common/SC_StringParser.cpp
@@ -120,7 +119,11 @@ target_compile_definitions(scsynth PUBLIC
     # and the engine's own answer to them is /fail. Upstream's own
     # configuration; it shapes SC_HiddenWorld.h, so PUBLIC for the same
     # reason as above.
-    NO_LIBSNDFILE=1)
+    NO_LIBSNDFILE=1
+    # No UDP or TCP ports and no ASIO thread: a host carries every packet, so the
+    # engine needs none of upstream's networking. Upstream's switch (it sets it
+    # for its own wasm build); it shapes SC_WorldOptions.h, so PUBLIC.
+    NO_NETWORKING=1)
 # SC_AUDIO_API: scsynth's own headers refuse to compile without one, because
 # upstream SuperCollider picked a device backend at compile time. It is
 # vestigial here — clockwork owns the device and the engine never opens one —
@@ -131,6 +134,9 @@ target_compile_definitions(scsynth PRIVATE
     # load() instead of Chaos_Load — the ugens compile, and the four whose
     # loaders have C++ linkage silently never register.
     STATIC_PLUGINS=1
+    # No UIUGens (MouseX, KeyState and the like): the engine has no window
+    # system to ask. Upstream's switch, read by SC_StaticPlugins.h.
+    NO_X11=1
     # The name and version the guest reports, in /version.reply and its DspInfo:
     # the product's, as the binary's banner says them. Set here rather than read
     # from clockwork_product.h, which is past the guest boundary.

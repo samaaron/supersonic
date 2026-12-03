@@ -21,16 +21,15 @@
 
 #include "SC_Group.h"
 #include "SC_SynthDef.h"
+#include "SC_Unit.h"
 #include "SC_World.h"
 #include "SC_WorldOptions.h"
 #include "SC_Errors.h"
-#include <stdio.h>
-#include <stdexcept>
-#include <limits.h>
 #include <atomic>
 #include "SC_Prototypes.h"
 #include "SC_HiddenWorld.h"
-#include "Unroll.h"
+#include "sc_align.hpp"
+
 
 // =============================================================================
 // TAU MODIFICATION START - Node Tree for SharedArrayBuffer
@@ -362,7 +361,7 @@ void Node_SendReply(Node* inNode, int replyID, const char* cmdName, int numArgs,
     const int cmdNameSize = strlen(cmdName);
     // Floats follow cmdName in the same allocation; pad the string region
     // so the float region lands on alignof(float).
-    const size_t cmdNamePadded = sc_align_up(cmdNameSize, alignof(float));
+    const size_t cmdNamePadded = sc::align_up(cmdNameSize, alignof(float));
     const size_t replySize = cmdNamePadded + numArgs * sizeof(float);
     void* mem = World_Alloc(world, replySize);
     if (mem == nullptr) {
@@ -470,8 +469,6 @@ void Node_StateMsg(Node* inNode, int inState) {
     msg.mState = inState;
     world->hw->mNodeEnds.Write(msg);
 }
-
-#include "SC_Unit.h"
 
 void Unit_DoneAction(int doneAction, Unit* unit) {
     switch (doneAction) {

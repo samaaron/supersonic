@@ -8,7 +8,7 @@
 #include "SC_CoreAudio.h"
 #include "SC_WorldOptions.h"
 #include "SC_Time.hpp"
-#include "OSC_Packet.h"
+#include "SC_OSC.h"
 #include "SC_Errors.h"
 #include "SC_World.h"
 #include "SC_HiddenWorld.h"
@@ -138,7 +138,7 @@ static void dumpOSCtoDebug(World* inWorld, int mode, int inSize, char* inData, c
 
 // PerformOSCMessage - dispatch OSC commands to their handlers
 // Based on SC_CoreAudio.cpp:200-224
-int PerformOSCMessage(World* inWorld, int inSize, char* inData, ReplyAddress* inReply) {
+int PerformOSCMessage(World* inWorld, int inSize, char* inData, const ReplyAddress* inReply) {
     // Validate inputs
     if (!inWorld) {
         scprintf(inWorld, "ERROR: PerformOSCMessage called with null World");
@@ -207,7 +207,7 @@ int PerformOSCMessage(World* inWorld, int inSize, char* inData, ReplyAddress* in
 
     // Execute command via exception-safe Perform() wrapper
     // Pass only the arguments (skip the command name)
-    int err = cmdObj->Perform(inWorld, argSize, inData + cmdNameLen, inReply);
+    int err = cmdObj->Perform(inWorld, inData + cmdNameLen, argSize, inReply);
 
     return err;
 }
@@ -283,8 +283,7 @@ static void PerformOSCBundleWithDepth(World* inWorld, OSC_Packet* inPacket, int 
             break;
         }
 
-        // Check if this is a nested bundle (starts with "#bundle")
-        if (msgSize >= 8 && strncmp(data, "#bundle", 7) == 0) {
+        if (OSC_IsBundle(data, msgSize)) {
             // Recursively handle nested bundle with incremented depth
             OSC_Packet nestedPacket;
             nestedPacket.mData = data;
@@ -361,37 +360,21 @@ bool ProcessOSCPacket(World* inWorld, OSC_Packet* inPacket) {
 // PerformCompletionMsg - completion messages in NRT mode
 // This is called by sequenced commands after Stage3 to execute completion messages
 // In NRT mode we execute synchronously and return PacketPerformed
-PacketStatus PerformCompletionMsg(World* inWorld, const OSC_Packet& inPacket) {
+PacketStatus PerformCompletionMsg(World* inWorld, OSC_Packet& inPacket) {
     if (!inPacket.mData || inPacket.mSize <= 0) {
         scprintf(inWorld, "PerformCompletionMsg: empty completion message");
         return PacketPerformed;
     }
 
-    // Check if it's a bundle: first 8 bytes are "#bundle\0"
-    bool isBundle = (inPacket.mSize >= 16
-        && inPacket.mData[0] == '#'
-        && inPacket.mData[1] == 'b'
-        && inPacket.mData[2] == 'u'
-        && inPacket.mData[3] == 'n');
-
-    if (isBundle) {
+    // The sequenced command marked a bundle (checkIfBundle in SC_SequencedCommand.cpp).
+    if (inPacket.mIsBundle) {
         OSC_Packet packet = inPacket;
-        packet.mIsBundle = true;
         PerformOSCBundle(inWorld, &packet);
     } else {
-        PerformOSCMessage(inWorld, inPacket.mSize, inPacket.mData,
-                          const_cast<ReplyAddress*>(&inPacket.mReplyAddr));
+        PerformOSCMessage(inWorld, inPacket.mSize, inPacket.mData, &inPacket.mReplyAddr);
     }
 
     return PacketPerformed;
-}
-
-// ASIO thread stubs — SuperSonic uses ring buffer (WASM) or UdpOscTransport
-// (native) instead of boost::asio for OSC transport. Always no-ops.
-namespace scsynth {
-void startAsioThread() {}
-void stopAsioThread() {}
-bool asioThreadStarted() { return false; }
 }
 
 // scprintf — scsynth's own print, upstream's name for it, and the one route
@@ -409,19 +392,6 @@ int scprintf(World* inWorld, const char* fmt, ...) {
     supersonic_guest_log(inWorld, buf, (uint32_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1));
     return n;
 }
-
-// ============================================================================
-// Native-only stubs
-// ============================================================================
-#ifndef __EMSCRIPTEN__
-
-// DiskIO + UIUGens stubs — not built for SuperSonic native backend.
-#include "SC_InterfaceTable.h"
-extern "C" void DiskIO_Load(InterfaceTable*) {}
-void DiskIO_Unload() {}
-void UIUGens_Unload() {}
-
-#endif // !__EMSCRIPTEN__
 
 // ============================================================================
 // Audio driver stubs — dead code, and deliberately so.

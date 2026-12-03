@@ -1,4 +1,7 @@
-var outputDir = "/home/sam/Development/supersonic/dist/synthdefs";
+// Requires sclang from SuperCollider develop c1974f9 or later, whose v3 SynthDefs
+// say how many local buffers and buses a synth holds.
+// Writes into the synthdefs package, wherever this checkout lives.
+var outputDir = "../../packages/supersonic-scsynth-synthdefs/synthdefs".resolveRelative;
 
 SynthDef(\fft_passthrough, { |out=0, in_bus=0| var sig, chain; sig = In.ar(in_bus, 1); chain = FFT(LocalBuf(2048), sig); Out.ar(out, IFFT(chain).dup); }).writeDefFile(outputDir);
 

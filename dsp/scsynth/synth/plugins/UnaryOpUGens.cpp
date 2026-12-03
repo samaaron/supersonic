@@ -21,6 +21,8 @@
 
 #include "SC_PlugIn.h"
 
+#include "sc_align.hpp"
+
 #ifdef NOVA_SIMD
 #    include "simd_unary_arithmetic.hpp"
 #    include "simd_binary_arithmetic.hpp"
@@ -1309,7 +1311,7 @@ bool ChooseOperatorFunc(UnaryOpUGen* unit) {
     } else if (BUFLENGTH == 1) {
         func = ChooseOneFunc(unit);
 #if defined(NOVA_SIMD)
-    } else if (((BUFLENGTH & 15) == 0)) {
+    } else if (sc::is_aligned(BUFLENGTH, 16)) {
         /* select normal function for initialization */
         func = ChooseNormalFunc(unit);
         func(unit, 1);
@@ -1330,7 +1332,6 @@ bool ChooseOperatorFunc(UnaryOpUGen* unit) {
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C"
 PluginLoad(UnaryOp) {
 
     DefineSimpleUnit(UnaryOpUGen);

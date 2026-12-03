@@ -14,9 +14,16 @@
  */
 #include "EngineFixture.h"
 #include "ClockworkProcessor.h"   // clockwork_audio_out and the block\'s geometry (lanes.h)
+#include "GuestWorld.h"           // the engine's World, whose pool the synths come from
+#include "SynthDefBytes.h"
+
+#include "SC_GraphDef.h"
+#include "SC_Prototypes.h"        // World_Alloc, World_GetGraphDef
+#include "SC_Str4.h"
 
 #include <catch2/catch_approx.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -221,4 +228,57 @@ TEST_CASE("Reblock/Resample: a reblocked, resampled graph still sounds a 440 Hz 
             CHECK(std::fabs(got.freq - 440.0) <= 2.5);
         }
     }
+}
+
+// A graph that reblocks or resamples runs on Rates of its own. They were a
+// second allocation from the real-time pool, taken after the synth's own and
+// never checked: with room in the pool for the synth and none for its Rates,
+// the audio thread wrote them through a null pointer. Here the pool is taken
+// whole except for one block the synth's size.
+TEST_CASE("Reblock/Resample: a resampled synth started with only its own size free in the pool",
+          "[reblock][resample][security]") {
+    using namespace synthdef_bytes;
+    EngineFixture fx(config());
+    World* world = guestWorld(fx);
+    fx.send(osc_test::message("/notify", 1));   // /n_info goes to registered clients only
+
+    const char* name = "rr_resample2_bytes";
+    REQUIRE(loads(fx, graphDefV3(name, { 440.f, 0.f }, { { "SinOsc", 2, constants(0, 2), 1 } }, 0, 2.f)));
+    int32 key[kSCNodeDefNameLen];
+    str4cpy(key, name);
+    const GraphDef* def = World_GetGraphDef(world, key);
+    REQUIRE(def != nullptr);
+    const size_t synthSize = def->mNodeDef.mAllocSize;
+
+    std::vector<void*> taken;
+    void* synthBlock = nullptr;
+    for (size_t size = size_t(1) << 22; size > synthSize; size /= 2)
+        while (void* p = World_Alloc(world, size))
+            taken.push_back(p);
+    while (void* p = World_Alloc(world, synthSize))
+        taken.push_back(synthBlock = p);
+    for (size_t size = synthSize / 2; size > 0; size /= 2)
+        while (void* p = World_Alloc(world, size))
+            taken.push_back(p);
+    REQUIRE(synthBlock != nullptr);
+    taken.erase(std::find(taken.begin(), taken.end(), synthBlock));
+    World_Free(world, synthBlock);
+
+    constexpr int32_t kNode = 7100;
+    fx.clearReplies();
+    osc_test::Builder s;
+    s.begin("/s_new") << name << kNode << int32_t(0) << int32_t(0);
+    fx.send(s.end());
+    fx.pumpBlock(4);
+    fx.send(osc_test::message("/n_query", kNode));
+    OscReply info;
+    const bool answered = fx.waitForReply("/n_info", info);
+    INFO(fx.debugMessagesDump());
+    REQUIRE(answered);
+    CHECK(info.parsed().argInt(0) == kNode);
+
+    for (void* p : taken)
+        World_Free(world, p);
+    fx.send(osc_test::message("/n_free", kNode));
+    stillRunning(fx);
 }

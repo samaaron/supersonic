@@ -237,6 +237,20 @@ On the web, SuperSonic supports two communication modes: **postMessage** (works 
 
 ## UGen Behaviour Differences
 
+### LocalBuf, LocalIn and LocalOut need a SynthDef from SuperCollider 3.15
+
+SuperSonic follows scsynth 3.15, not yet released, here. A synth's local
+buffers and local buses are made with the synth, and its SynthDef says how
+many: version 3 SynthDefs from SuperCollider 3.15 carry the counts. Every
+released SuperCollider writes version 1 or 2, which carry none, so in those
+SynthDefs LocalBuf, LocalIn and LocalOut do nothing, and each prints an error
+saying to make the SynthDef again. FFT and the PV UGens keep their frames in a
+LocalBuf, and LocalIn and LocalOut carry feedback inside a synth, so SynthDefs
+that use them must be made again with SuperCollider 3.15 or later.
+
+A version 3 SynthDef from a SuperCollider development build made before
+28 November 2026 does not load at all: it ends where 3.15 expects the counts.
+
 ### Signed squared/cubed envelope warps
 
 Upstream scsynth computes the `\sqr` (shape 6) and `\cub` (shape 7) envelope

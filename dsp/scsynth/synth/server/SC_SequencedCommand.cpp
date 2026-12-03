@@ -102,12 +102,18 @@ constexpr size_t ERR_BUF_SIZE = 512;
         msg.getb(mMsgData, mMsgSize);                                                                                  \
     }
 
+// SuperSonic: OSC_IsBundle (SC_OSC.h) compares the bytes; upstream read them as int32s, and a string
+// literal need not be aligned for that.
+static bool checkIfBundle(const char* data, int32 size) { return OSC_IsBundle(data, size); }
+
+// If PerformCompletionMsg() returns PacketScheduled, ownership of the OSC data
+// has been transferred to the scheduler, so we must not attempt to free it ourselves.
 #define SEND_COMPLETION_MSG                                                                                            \
     if (mMsgSize) {                                                                                                    \
         OSC_Packet packet;                                                                                             \
         packet.mData = mMsgData;                                                                                       \
         packet.mSize = mMsgSize;                                                                                       \
-        packet.mIsBundle = false;                                                                                      \
+        packet.mIsBundle = checkIfBundle(mMsgData, mMsgSize);                                                          \
         packet.mReplyAddr = mReplyAddress;                                                                             \
         PacketStatus status = PerformCompletionMsg(mWorld, packet);                                                    \
         if (status == PacketScheduled) {                                                                               \
@@ -985,29 +991,23 @@ bool NotifyCmd::Stage2() {
 
         if (hw->mUsers->size() >= hw->mMaxUsers) {
             SendFailure("/notify", "too many users\n");
-            scprintf(mWorld, "/notify: too many users\n");
+            scprintf(mWorld, "WARNING: /notify: too many users\n");
             return false;
         }
 
-        int const clientID = popAvailableClientID(mID, *hw->mAvailableClientIDs);
+        const int clientID = popAvailableClientID(mID, *hw->mAvailableClientIDs);
 
         hw->mClientIDdict->emplace(user, clientID);
         hw->mUsers->insert(user);
+
         SendDoneWithVarArgs(&mReplyAddress, "/notify", "ii", clientID, (int)hw->mMaxUsers);
-
     } else {
-        auto const it = std::find(hw->mUsers->begin(), hw->mUsers->end(), user);
-        if (it != hw->mUsers->end()) {
-            // remove from list
-            hw->mAvailableClientIDs->push_back(hw->mClientIDdict->at(user)); // push the freed ID
-            hw->mClientIDdict->erase(user);
-            hw->mUsers->erase(it);
+        if (World_RemoveClient(mWorld, user)) {
             SendDone("/notify");
-            return false;
+        } else {
+            SendFailure("/notify", "not registered\n");
+            scprintf(mWorld, "WARNING: /notify: not registered\n");
         }
-
-        SendFailure("/notify", "not registered\n");
-        scprintf(mWorld, "/notify: not registered\n");
     }
     return false;
 }

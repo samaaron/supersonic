@@ -25,12 +25,8 @@
 
 #    include "SC_Errors.h"
 
-// on Windows, enable Windows libsndfile prototypes in order to access sf_wchar_open.
-// See sndfile.h, lines 739-752. Note that order matters: this has to be the first include of sndfile.h
 #    ifdef _WIN32
-#        include "SC_Codecvt.hpp" // utf8_cstr_to_utf16_wstring
-#        include <windows.h>
-#        define ENABLE_SNDFILE_WINDOWS_PROTOTYPES 1
+#        include "SC_Codecvt.hpp" // utf8_to_utf16_str
 #    endif // _WIN32
 #    include <sndfile.h>
 #    include <sndfile.hh>
@@ -201,14 +197,14 @@ inline SCErr sndfileFormatInfoFromStrings(SF_INFO& info, const char* headerForma
 #    ifdef _WIN32
 
 /** @brief Opens a soundfile from a native file path */
-inline SNDFILE* sndfileOpenFromNativeString(LPCWSTR wpath, int mode, SF_INFO* sfinfo) {
+inline SNDFILE* sndfileOpenFromNativeString(const wchar_t* wpath, int mode, SF_INFO* sfinfo) {
     return sf_wchar_open(wpath, mode, sfinfo);
 }
 
 /** @brief Safely opens a sound file using a UTF-8 C-string on any platform */
 inline SNDFILE* sndfileOpenFromCStr(const char* utf8Path, int mode, SF_INFO* sfinfo) {
     // convert to wchar first
-    const std::wstring wpath = SC_Codecvt::utf8_cstr_to_utf16_wstring(utf8Path);
+    const std::wstring wpath = SC_Codecvt::utf8_to_utf16_str(utf8Path);
     return sndfileOpenFromNativeString(wpath.c_str(), mode, sfinfo);
 }
 
@@ -216,7 +212,7 @@ inline SNDFILE* sndfileOpenFromCStr(const char* utf8Path, int mode, SF_INFO* sfi
 inline SndfileHandle makeSndfileHandle(const char* utf8Path, int mode = SFM_READ, int format = 0, int channels = 0,
                                        int samplerate = 0) {
     // convert to wchar first
-    const std::wstring wpath = SC_Codecvt::utf8_cstr_to_utf16_wstring(utf8Path);
+    const std::wstring wpath = SC_Codecvt::utf8_to_utf16_str(utf8Path);
     return SndfileHandle(wpath.c_str(), mode, format, channels, samplerate);
 }
 

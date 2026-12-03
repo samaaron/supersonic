@@ -641,7 +641,6 @@ void Gendy3_next_k(Gendy3* unit, int inNumSamples) {
     unit->mNextPhase = nextphase;
 }
 
-extern "C"
 PluginLoad(Gendyn) {
 
     DefineDtorUnit(Gendy1);
