@@ -86,6 +86,9 @@ inline float64 OSCdouble(const char* inData) {
 // data (a short value, a blob longer than what is left) reads nothing and
 // leaves the iterator at the end. A string the tags promise but the data does
 // not hold reads as empty, so a caller that saw an 's' tag always gets a name.
+// A number the tags promise but the data does not hold reads as the default,
+// and the iterator moves past its tag all the same, so a caller that reads for
+// as long as nextTag() names a type comes to the end of the tags.
 struct sc_msg_iter {
     const char *data, *rdpos, *endpos, *tags;
     int size, count;
@@ -123,6 +126,13 @@ private:
             return true;
         rdpos = endpos;
         return false;
+    }
+    // The read of a number that was not there: the default, with the iterator
+    // past the number's tag.
+    template <typename T> T absent(T defaultValue) {
+        if (tags && count < numTags)
+            count++;
+        return defaultValue;
     }
     // The byte after the padded string at `str`, or the end when the string
     // has no terminator inside the message.
@@ -173,11 +183,11 @@ inline void sc_msg_iter::init(int inSize, const char* inData) {
 inline int64 sc_msg_iter::gett(int64 defaultValue) {
     int64 value;
     if (remain() <= 0)
-        return defaultValue;
+        return absent(defaultValue);
     if (tags) {
         if (tags[count] == 't') {
             if (!fits(sizeof(int64)))
-                return defaultValue;
+                return absent(defaultValue);
             value = OSCtime(rdpos);
             rdpos += sizeof(int64);
         } else {
@@ -199,16 +209,16 @@ inline int64 sc_msg_iter::gett(int64 defaultValue) {
 inline int32 sc_msg_iter::geti(int32 defaultValue) {
     int value;
     if (remain() <= 0)
-        return defaultValue;
+        return absent(defaultValue);
     if (tags) {
         if (tags[count] == 'i') {
             if (!fits(sizeof(int32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = OSCint(rdpos);
             rdpos += sizeof(int32);
         } else if (tags[count] == 'f') {
             if (!fits(sizeof(float32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = sc_float_to_int32(OSCfloat(rdpos));
             rdpos += sizeof(float32);
         } else if (tags[count] == 's') {
@@ -238,21 +248,21 @@ inline int32 sc_msg_iter::geti(int32 defaultValue) {
 inline float32 sc_msg_iter::getf(float32 defaultValue) {
     float32 value;
     if (remain() <= 0)
-        return defaultValue;
+        return absent(defaultValue);
     if (tags) {
         if (tags[count] == 'f') {
             if (!fits(sizeof(float32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = OSCfloat(rdpos);
             rdpos += sizeof(float32);
         } else if (tags[count] == 'd') {
             if (!fits(sizeof(float64)))
-                return defaultValue;
+                return absent(defaultValue);
             value = static_cast<float32>(OSCdouble(rdpos));
             rdpos += sizeof(float64);
         } else if (tags[count] == 'i') {
             if (!fits(sizeof(int32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = static_cast<float32>(OSCint(rdpos));
             rdpos += sizeof(int32);
         } else if (tags[count] == 's') {
@@ -282,21 +292,21 @@ inline float32 sc_msg_iter::getf(float32 defaultValue) {
 inline float64 sc_msg_iter::getd(float64 defaultValue) {
     float64 value;
     if (remain() <= 0)
-        return defaultValue;
+        return absent(defaultValue);
     if (tags) {
         if (tags[count] == 'f') {
             if (!fits(sizeof(float32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = (float64)OSCfloat(rdpos);
             rdpos += sizeof(float32);
         } else if (tags[count] == 'd') {
             if (!fits(sizeof(float64)))
-                return defaultValue;
+                return absent(defaultValue);
             value = OSCdouble(rdpos);
             rdpos += sizeof(float64);
         } else if (tags[count] == 'i') {
             if (!fits(sizeof(int32)))
-                return defaultValue;
+                return absent(defaultValue);
             value = (float64)OSCint(rdpos);
             rdpos += sizeof(int32);
         } else if (tags[count] == 's') {

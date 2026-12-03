@@ -82,6 +82,39 @@ TEST_CASE("sc_msg_iter: a value with too few bytes left is not read", "[sc_msg_i
     CHECK(msg.remain() == 0);
 }
 
+// A caller may read for as long as nextTag() names the type it wants:
+// BufChannelCommand::InitChannels reads channel numbers that way. A read moves
+// past its tag whether or not the value was there, so such a loop comes to the
+// end of the tags. Each case tags three values and holds less than two.
+TEST_CASE("sc_msg_iter: a read whose value the data does not hold still moves past its tag", "[sc_msg_iter]") {
+    const auto readsUntilNoTag = [](const Args& a, void (*read)(sc_msg_iter&)) {
+        auto bytes = a.exact();
+        sc_msg_iter msg(a.size(), bytes.get());
+        int reads = 0;
+        while (msg.nextTag(0) != 0 && reads < 100) {
+            read(msg);
+            ++reads;
+        }
+        return reads;
+    };
+    const auto geti = [](sc_msg_iter& m) { (void)m.geti(); };
+    const auto getf = [](sc_msg_iter& m) { (void)m.getf(); };
+    const auto getd = [](sc_msg_iter& m) { (void)m.getd(); };
+    const auto gett = [](sc_msg_iter& m) { (void)m.gett(); };
+    // the data ends between two values
+    CHECK(readsUntilNoTag(Args(",iii").i(7), geti) == 3);
+    CHECK(readsUntilNoTag(Args(",fff").i(bitsOf(1.5f)), getf) == 3);
+    CHECK(readsUntilNoTag(Args(",ddd").i(0).i(0), getd) == 3);
+    CHECK(readsUntilNoTag(Args(",ttt").i(0).i(1), gett) == 3);
+    // the data ends inside a value
+    CHECK(readsUntilNoTag(Args(",iii").raw("\x01\x02", 2), geti) == 3);
+    CHECK(readsUntilNoTag(Args(",fff").raw("\x01\x02", 2), getf) == 3);
+    CHECK(readsUntilNoTag(Args(",ddd").i(0).raw("\x01\x02", 2), getd) == 3);
+    CHECK(readsUntilNoTag(Args(",ttt").i(0).raw("\x01\x02", 2), gett) == 3);
+    // no data at all
+    CHECK(readsUntilNoTag(Args(",iii"), geti) == 3);
+}
+
 // A caller that saw an 's' tag uses the string without checking it, so a
 // string the data does not hold reads as empty rather than as nothing.
 TEST_CASE("sc_msg_iter: a string with no end inside the message reads as empty", "[sc_msg_iter]") {

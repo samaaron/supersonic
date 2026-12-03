@@ -625,25 +625,38 @@ BufChannelCommand::BufChannelCommand(World* inWorld, const ReplyAddress* inReply
 
 BufChannelCommand::~BufChannelCommand() { World_Free(mWorld, mChannels); }
 
-void BufChannelCommand::InitChannels(sc_msg_iter& msg) {
+// SuperSonic: a channel is read only while the message holds a whole integer
+// for it. Type tags can promise integers the data does not hold, and reading
+// for as long as the next tag was 'i' never ended on such a message: the list
+// grew until the pool refused it. The list grows into a block from World_Alloc,
+// which answers a request the pool cannot meet with null, and that is returned
+// as an error with the list read so far still in mChannels. World_Realloc
+// throws on the pool, and a throw from Init skips the command's Delete: the
+// command, its filename and its channels stayed out of the pool.
+int BufChannelCommand::InitChannels(sc_msg_iter& msg) {
     assert(mNumChannels == 0 && mChannelCapacity == 0);
 
-    while (msg.nextTag(0) == 'i') {
+    while (msg.nextTag(0) == 'i' && msg.remain() >= sizeof(int32)) {
         int c = msg.geti();
         if (mNumChannels >= mChannelCapacity) {
             if (mChannelCapacity == 0) {
                 // first allocation
+                mChannels = (int*)World_Alloc(mWorld, 8 * sizeof(int));
+                ReturnSCErrIfNil(mChannels);
                 mChannelCapacity = 8; // initial capacity
-                mChannels = (int*)World_Alloc(mWorld, mChannelCapacity * sizeof(int));
             } else {
                 // grow capacity and reallocate
+                int* grown = (int*)World_Alloc(mWorld, mChannelCapacity * 2 * sizeof(int));
+                ReturnSCErrIfNil(grown);
+                memcpy(grown, mChannels, mNumChannels * sizeof(int));
+                World_Free(mWorld, mChannels);
+                mChannels = grown;
                 mChannelCapacity *= 2;
-                mChannels = (int*)World_Realloc(mWorld, mChannels, mChannelCapacity * sizeof(int));
             }
-            ThrowIfNil(mChannels);
         }
         mChannels[mNumChannels++] = c;
     }
+    return kSCErr_None;
 }
 
 bool BufChannelCommand::CheckChannels(int inNumChannels) const {
@@ -693,7 +706,8 @@ int BufAllocReadChannelCmd::Init(const char* inData, int inSize) {
     mFileOffset = msg.geti();
     mNumFrames = msg.geti();
 
-    InitChannels(msg);
+    if (const int err = InitChannels(msg))
+        return err;
 
     GET_COMPLETION_MSG(msg);
 
@@ -748,7 +762,8 @@ int BufReadChannelCmd::Init(const char* inData, int inSize) {
     mBufOffset = msg.geti();
     mLeaveFileOpen = msg.geti();
 
-    InitChannels(msg);
+    if (const int err = InitChannels(msg))
+        return err;
 
     GET_COMPLETION_MSG(msg);
 

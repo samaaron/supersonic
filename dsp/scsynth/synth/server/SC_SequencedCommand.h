@@ -330,7 +330,7 @@ public:
     virtual ~BufChannelCommand();
 
 protected:
-    void InitChannels(sc_msg_iter& msg);
+    int InitChannels(sc_msg_iter& msg);
     bool CheckChannels(int inNumChannels) const;
     void CopyChannels(const float* src, size_t srcChannels, float* dst, size_t numFrames) const;
 

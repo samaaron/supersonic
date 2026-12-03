@@ -18,6 +18,8 @@
 
 #include <cstring>
 #include <new>
+#include <string>
+#include <vector>
 
 using namespace synthdef_bytes;
 
@@ -76,5 +78,83 @@ TEST_CASE("Sequenced commands: /d_recv with no data gives its command back to th
     const int32_t before = poolBytesFree(fx);
     bareRecv(200);
     CHECK(poolBytesFree(fx) == before);
+    stillRunning(fx);
+}
+
+// /b_readChannel and /b_allocReadChannel end with the channels to read, an
+// integer each. This is one with `tagged` channels in its type tags and the
+// data of only `held` of them.
+static osc_test::Packet channelsCutShort(const std::string& verb, int tagged, int held) {
+    osc_test::Builder b;
+    auto& args = b.begin(verb.c_str());
+    args << int32_t(0) << "a.wav" << int32_t(0) << int32_t(-1);
+    if (verb == "/b_readChannel")
+        args << int32_t(0) << int32_t(0);
+    for (int32_t c = 0; c < tagged; ++c)
+        args << c;
+    osc_test::Packet p = b.end();
+    p.data.resize(p.data.size() - 4 * size_t(tagged - held));
+    return p;
+}
+
+// The engine reads no files, so a channel read that gets as far as the file is
+// refused there. That refusal shows the command read its arguments and went on.
+static void refusedAtTheFile(EngineFixture& fx, const std::string& verb, const osc_test::Packet& p) {
+    INFO(verb);
+    fx.clearReplies();
+    fx.send(p);
+    OscReply r;
+    REQUIRE(fx.waitForReply("/fail", r));
+    CHECK(r.parsed().argString(0) == verb);
+    CHECK(r.parsed().argString(1).find("does not read files") != std::string::npos);
+}
+
+// Type tags that promise more channels than the message holds promise nothing:
+// the command reads the channels the message holds and goes on, and the pool
+// has what it had.
+TEST_CASE("Sequenced commands: channels the type tags promise but the message does not hold are not read",
+          "[osc][security]") {
+    EngineFixture fx;
+    for (const std::string verb : { "/b_readChannel", "/b_allocReadChannel" }) {
+        refusedAtTheFile(fx, verb, channelsCutShort(verb, 4, 4));   // anything the first refusal sets up stays set up
+        const int32_t before = poolBytesFree(fx);
+        for (const int held : { 3, 1, 0 })
+            refusedAtTheFile(fx, verb, channelsCutShort(verb, 4, held));
+        CHECK(poolBytesFree(fx) == before);
+    }
+    stillRunning(fx);
+}
+
+// The list of channels grows as it is read. When the pool cannot hold it the
+// command is refused, and the command and the channels read so far go back to
+// the pool.
+TEST_CASE("Sequenced commands: a channel list the pool cannot hold is refused and gives back what it took",
+          "[osc][security]") {
+    EngineFixture fx;
+    World* world = guestWorld(fx);
+    for (const std::string verb : { "/b_readChannel", "/b_allocReadChannel" }) {
+        INFO(verb);
+        refusedAtTheFile(fx, verb, channelsCutShort(verb, 4, 4));
+        const int32_t before = poolBytesFree(fx);
+
+        // Take the pool until no block of 4096 bytes is left: room for the
+        // command and its filename, not for 4000 channels (16000 bytes).
+        std::vector<void*> taken;
+        for (size_t size = size_t(1) << 22; size >= 4096; size /= 2)
+            while (void* p = World_Alloc(world, size))
+                taken.push_back(p);
+        REQUIRE(!taken.empty());
+
+        fx.clearReplies();
+        fx.send(channelsCutShort(verb, 4000, 4000));
+        OscReply r;
+        REQUIRE(fx.waitForReply("/fail", r));
+        CHECK(r.parsed().argString(0) == verb);
+        CHECK(r.parsed().argString(1).find("does not read files") == std::string::npos);
+
+        for (void* p : taken)
+            World_Free(world, p);
+        CHECK(poolBytesFree(fx) == before);
+    }
     stillRunning(fx);
 }

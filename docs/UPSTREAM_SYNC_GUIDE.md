@@ -337,6 +337,8 @@ Keep these when merging; each is also a candidate to send upstream.
 - `INBUFLENGTH` of a constant is 1.
 - `BufWriteCmd::mFilename` starts as `nullptr`: a `/b_write` refused before it read a filename freed whatever the memory held.
 - `RecvSynthDefCmd::Init` returns its error for an empty `/d_recv` instead of throwing, which skipped `Delete` and leaked the command from the real-time pool.
+- `BufChannelCommand::InitChannels` (`/b_readChannel`, `/b_allocReadChannel`) reads a channel only while the message holds a whole integer for it, grows its list with `World_Alloc`, and returns an error when the pool refuses. It read for as long as the next type tag was `i`, which never ended on a message whose tags promise integers its data does not hold: the list grew until the pool refused it, `World_Realloc` threw, and the throw skipped `Delete`, so the command, its filename and its channels stayed out of the real-time pool.
+- `sc_msg_iter`: the read of a number the data does not hold moves past the number's tag, so a caller that reads for as long as `nextTag()` names a type comes to the end of the tags.
 - `sc_rst` and `sc_lst` take the shift count modulo 32, as the instructions do: a count outside 0 to 31 is undefined in C++.
 - A run of controls from a client's index (`/n_set`, `/n_setn`, `/s_getn`, `/s_new`, `/s_newargs`) is summed with `IndexPlus` (`SC_Prototypes.h`): `index + i` past `INT32_MAX` is undefined in C++.
 - Counts from a unit's own inputs: SendReply, SendPeakRMS, Poll, Dpoll, IEnvGen, Dwrand; Demand's outputs against its inputs; the control units against the synth's controls.
