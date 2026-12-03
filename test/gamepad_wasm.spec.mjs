@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("WASM gamepad", () => {
-  test("Rust core diffing + schema run in the browser", async ({ page }) => {
+  test("the Rust core runs in the browser: pads, their events, and what each verb comes to", async ({ page }) => {
     await page.goto("/test/gamepad_wasm.html");
     await page.waitForFunction(() => window.gamepadWasmReady === true);
 
@@ -15,64 +15,88 @@ test.describe("WASM gamepad", () => {
       const w = window.wasmGamepad;
       await w.initWasm();
 
-      const norm = w.normalize_name("Pro Controller: USB");
-      // Handle assignment dedups against the taken set with the shared rule.
-      const handle2 = w.assign_handle("Pro Controller: USB", ["pro_controller__usb"]);
+      // What the core hands back, one packet after another: a byte for its
+      // kind (0 an event, 1 the devices, 2 an answer, 3 a verb for the pad,
+      // 4 a refusal as text), its length, its bytes. Each as [kind, …message],
+      // without an event's trailing timetag.
+      const unframe = (framed) => {
+        const out = [];
+        if (!framed) return out;
+        const view = new DataView(framed.buffer, framed.byteOffset, framed.byteLength);
+        for (let at = 0; at < framed.length;) {
+          const kind = framed[at], length = view.getUint32(at + 1, true);
+          const body = framed.slice(at + 5, at + 5 + length);
+          at += 5 + length;
+          if (kind === 4) out.push([kind, new TextDecoder().decode(body)]);
+          else {
+            const message = w.decodeMessage(body);
+            out.push([kind, ...(kind === 0 ? message.slice(0, message[0].endsWith("button") ? 6 : 4) : message)]);
+          }
+        }
+        return out;
+      };
 
-      // Standard-mapping diff state: a south press emits once, repeats are
-      // silent (no-change ticks return undefined — no array materialised),
-      // and the browser's down-positive Y flips to canonical up.
-      const st = new w.WasmPadState(true);
+      // A pad in the standard mapping arrives: its handle is its name made
+      // safe for an address, the rule a native host names it by.
+      const pads = new w.WebPads();
+      const id = "Pro Controller: USB";
       const pressed = new Uint8Array(17);
       const values = new Float64Array(17);
-      const axes = new Float64Array([0, 0, 0, 0]);
+      const look = (axes, when) => { pads.pad(0, id, true, pressed, values, new Float64Array(axes), when); return unframe(pads.end(when)); };
+      const arrived = look([0, 0, 0, 0], 1n);
+
+      // A south press is one event that says it is a press; the same reading
+      // again is nothing (no array is made); the browser's down-positive Y is
+      // up-positive here; a stick at rest inside the dead zone is silent.
       pressed[0] = 1;
       values[0] = 1;
-      axes[1] = -1; // stick pushed fully up (browser convention)
-      const first = st.update(pressed, values, axes);
-      const repeat = st.update(pressed, values, axes) ?? null;
+      const first = look([0, -1, 0, 0], 2n);
+      const repeat = look([0, -1, 0, 0], 3n);
+      const drift = look([0.03, -1, 0, 0], 4n);
 
-      // Axis rest drift inside the deadzone stays silent.
-      const drift = st.update(pressed, values, new Float64Array([0.03, -1, 0, 0])) ?? null;
+      // An axis beyond the standard four is a vendor's own: numbered, never
+      // dpad_x / dpad_y.
+      const wider = new w.WebPads();
+      wider.pad(0, id, true, pressed, values, new Float64Array([0, 0, 0, 0, 0, 0]), 1n);
+      wider.end(1n);
+      wider.pad(0, id, true, pressed, values, new Float64Array([0, 0, 0, 0, 1, 0]), 2n);
+      const extra = unframe(wider.end(2n));
 
-      // Extension axes beyond the W3C standard four are NOT d-pad axes: they
-      // must surface under generic names, not dpad_x/dpad_y.
-      const extra = st.update(pressed, values, new Float64Array([0.03, -1, 0, 0, 1, 0]));
-
-      // inbound event → /gamepad/in/* OSC
-      const inOsc = w.gamepad_button_osc("pad", "south", 1, 1.0);
-      const inAddr = new TextDecoder().decode(inOsc.subarray(0, inOsc.indexOf(0)));
+      // A verb comes to what it does natively: asked what there is, an answer;
+      // a mute that names no pad, refused in the words every host uses.
+      const listed = unframe(pads.verb(w.encodeOsc("/clockwork/gamepad/devices/list", [])));
+      const refused = unframe(pads.verb(w.encodeOsc("/clockwork/gamepad/enable", [])));
+      const unknown = unframe(pads.verb(w.encodeOsc("/clockwork/gamepad/bogus", [])));
 
       // outbound: /gamepad/out/rumble decodes to a flat command
       const rumbleOsc = w.encodeOsc("/clockwork/gamepad/out/rumble", [
         { t: "s", v: "*" }, { t: "f", v: 1.0 }, { t: "f", v: 0.5 }, { t: "i", v: 200 },
       ]);
       const rumble = w.gamepad_out_decode(rumbleOsc);
+      const forPads = unframe(pads.verb(rumbleOsc)).map((p) => p.slice(0, 2));
 
       // foreign addresses are ignored (wasm None → undefined; normalise for
       // the evaluate() serialisation boundary)
       const foreign =
         w.gamepad_out_decode(w.encodeOsc("/midi/out/clock", [{ t: "s", v: "x" }])) ?? null;
 
-      return { norm, handle2, first, repeat, drift, extra, inAddr, rumble, foreign };
+      return { arrived, first, repeat, drift, extra, listed, refused, unknown, rumble, forPads, foreign };
     });
 
-    expect(r.norm).toBe("pro_controller__usb");
-    expect(r.handle2).toBe("pro_controller__usb_2");
-    // One button event + one axis event, four slots each.
-    expect(r.first.length).toBe(8);
-    expect(r.first.slice(0, 4)).toEqual(["button", "south", 1, 1]);
-    expect(r.first[4]).toBe("axis");
-    expect(r.first[5]).toBe("left_y");
-    expect(r.first[6]).toBe(1); // flipped to up-positive
-    expect(r.repeat).toBeNull();
-    expect(r.drift).toBeNull();
-    // axes[4] on a standard pad is a vendor extension, not dpad_x.
-    expect(r.extra.length).toBe(4);
-    expect(r.extra[0]).toBe("axis");
-    expect(r.extra[1]).toBe("axis_4");
-    expect(r.inAddr).toBe("/clockwork/gamepad/in/button");
+    const handle = "pro_controller_usb";   // tidy: one underscore between words, none at an end
+    expect(r.arrived).toEqual([[1, "/clockwork/gamepad/devices", 1, handle, 1]]);
+    // pad, button, pressed, value, edge: the press says it is a press
+    expect(r.first).toContainEqual([0, "/clockwork/gamepad/in/button", handle, "south", 1, 1, 1]);
+    expect(r.first).toContainEqual([0, "/clockwork/gamepad/in/axis", handle, "left_y", 1]);
+    expect(r.first.length).toBe(2);
+    expect(r.repeat).toEqual([]);
+    expect(r.drift).toEqual([]);
+    expect(r.extra).toEqual([[0, "/clockwork/gamepad/in/axis", handle, "axis_4", 1]]);
+    expect(r.listed).toEqual([[2, "/clockwork/gamepad/devices.reply", 1, handle, 1]]);
+    expect(r.refused).toEqual([[4, "malformed"]]);
+    expect(r.unknown).toEqual([[4, "unknown clockwork verb"]]);
     expect(r.rumble).toEqual(["rumble", "*", 1, 0.5, 200]);
+    expect(r.forPads).toEqual([[3, "/clockwork/gamepad/out/rumble"]]);
     expect(r.foreign).toBeNull();
   });
 
@@ -118,10 +142,10 @@ test.describe("WASM gamepad", () => {
       await tick(30);
 
       // engine → device: /gamepad/out/rumble reaches the actuator
-      m.sendOut(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
+      m.verb(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
         { t: "s", v: "test_pad" }, { t: "f", v: 1.0 }, { t: "f", v: 0.25 }, { t: "i", v: 150 },
       ]));
-      m.sendOut(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble_stop", [{ t: "s", v: "*" }]));
+      m.verb(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble_stop", [{ t: "s", v: "*" }]));
 
       m.dispose();
       // the address and the fields, without the trailing timetag
@@ -169,7 +193,7 @@ test.describe("WASM gamepad", () => {
       await m.init(); // registers Pad A as "pad_a"
 
       current = makePad("Pad B"); // slot 0 reused by different hardware
-      m.sendOut(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
+      m.verb(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
         { t: "s", v: "pad_a" }, { t: "f", v: 1.0 }, { t: "f", v: 1.0 }, { t: "i", v: 100 },
       ]));
 
@@ -248,13 +272,13 @@ test.describe("WASM gamepad", () => {
       const m = new window.GamepadManager({ pollIntervalMs: 2, rumbleRefreshMs: 20 });
       await m.init();
 
-      m.sendOut(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
+      m.verb(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble", [
         { t: "s", v: "test_pad" }, { t: "f", v: 0.8 }, { t: "f", v: 0.2 }, { t: "i", v: 0 },
       ]));
       await tick(100); // several refresh periods
 
       const playsBeforeStop = effects.filter((e) => e.type === "dual-rumble").length;
-      m.sendOut(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble_stop", [{ t: "s", v: "*" }]));
+      m.verb(window.wasmGamepad.encodeOsc("/clockwork/gamepad/out/rumble_stop", [{ t: "s", v: "*" }]));
       await tick(60);
       const playsAfterStop = effects.filter((e) => e.type === "dual-rumble").length;
 

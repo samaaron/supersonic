@@ -6,14 +6,7 @@
   <body>
     <p>Driven by Playwright (gamepad_wasm.spec.mjs).</p>
     <script type="module">
-      import initWasm, {
-        normalize_name,
-        assign_handle,
-        WasmPadState,
-        gamepad_button_osc,
-        gamepad_axis_osc,
-        gamepad_out_decode,
-      } from "/clockwork/dist/gamepad/clockwork_gamepad.js";
+      import initWasm, { WebPads, gamepad_out_decode } from "/clockwork/dist/gamepad/clockwork_gamepad.js";
       import { GamepadManager } from "/clockwork/js/lib/gamepad_manager.js";
       import { decodeMessage } from "/clockwork/js/lib/osc_fast.js";
 
@@ -50,7 +43,7 @@
         return out;
       }
 
-      window.wasmGamepad = { initWasm, normalize_name, assign_handle, WasmPadState, gamepad_button_osc, gamepad_axis_osc, gamepad_out_decode, encodeOsc, decodeMessage };
+      window.wasmGamepad = { initWasm, WebPads, gamepad_out_decode, encodeOsc, decodeMessage };
       window.GamepadManager = GamepadManager;
       window.gamepadWasmReady = true;
     </script>

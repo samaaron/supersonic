@@ -418,7 +418,9 @@ client's options. Without it, W refuses every `/clockwork/midi/` verb with
 `MIDI is not enabled on this host: new Clockwork({ midi: true })`.
 
 - A port is a normalised handle: lowercase, with space `# * , / ? [ ] { } :`
-  replaced by `_`, and duplicates suffixed `_2`, `_3`, …
+  replaced by `_`, then tidied so that no `_` is at either end and no two are
+  together (`Arturia: BeatStep/Pro` is `arturia_beatstep_pro`). Duplicates are
+  suffixed `_2`, `_3`, …
 - `"*"` is every open port.
 - Channels are 1 to 16; `-1` on output is all 16.
 
@@ -531,7 +533,7 @@ no pads.
 | `/clockwork/gamepad/devices/list` (or `devices/get`) | `/clockwork/gamepad/devices.reply i:n (s:pad i:enabled)…` | S N W |
 | `/clockwork/gamepad/enable s:pad i:on` | — (pushes `devices`). `"*"` also sets the default for pads that connect later. | S N W |
 | `/clockwork/gamepad/refresh` | — (pushes `devices`) | S N W |
-| `/clockwork/gamepad/notify/subscribe [i:token]` | a `devices.reply` snapshot, then `notify/subscribe.reply i:token` if tokened | S N W |
+| `/clockwork/gamepad/notify/subscribe [i:token]` | a `devices.reply` snapshot, every time it is asked, then `notify/subscribe.reply i:token` if tokened | S N W |
 | `/clockwork/gamepad/notify/unsubscribe` | — | S N W |
 | `/clockwork/gamepad/out/rumble s:pad f:strong f:weak i:durationMs` | — | S N W |
 | `/clockwork/gamepad/out/rumble_stop s:pad` | — | S N W |
@@ -544,20 +546,24 @@ Pushed to gamepad subscribers:
 
 | ← | |
 |---|---|
-| `/clockwork/gamepad/in/button s:pad s:button i:pressed f:value t:when` | `value` 0 to 1; triggers sweep, other buttons jump. |
+| `/clockwork/gamepad/in/button s:pad s:button i:pressed f:value i:edge t:when` | `value` 0 to 1; triggers sweep, other buttons jump. `edge` is 1 for the press, -1 for the release, and 0 for a change of value in a button that stays as it was. |
 | `/clockwork/gamepad/in/axis s:pad s:axis f:value t:when` | `value` −1 to 1, up and right positive. |
 | `/clockwork/gamepad/devices i:n (s:pad i:enabled)…` | A pad connected, went or was enabled. |
 
 `when` is when the event arrived: the OS's own time for it where the
 platform gives one, else the moment the pad was read.
 
+The press and the release are said by `edge`, so a client keeps no table of
+what is held. A pad that goes lets go first: a release for every button it
+held and a centred value for every stick, and only then the `devices` push
+without it.
+
 Buttons: `south east west north left_shoulder right_shoulder left_trigger
 right_trigger select start left_thumb right_thumb dpad_up dpad_down
 dpad_left dpad_right mode`. Axes: `left_x left_y right_x right_y`, and
 `dpad_x dpad_y` for a pad whose d-pad is a hat. Anything beyond is
 `button_<i>` or `axis_<i>`. Values move in steps of 1/127 and only changes
-are sent (with a 0.08 stick dead zone). On W each event carries a trailing
-`t`: when it was seen.
+are sent (with a 0.08 stick dead zone).
 
 ---
 
