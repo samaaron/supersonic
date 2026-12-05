@@ -89,3 +89,22 @@ TEST_CASE("SynthDef sizes: a version 3 def whose size does not fit what was sent
     }
     stillRunning(fx);
 }
+
+// A variant's name is read past, not kept, when a def is loaded (the variants
+// are read later, when one is asked for). A name's length is one byte; a
+// length no name may have is refused, and the refusal quotes the name. It
+// quotes what of it the def holds: this def ends two bytes into a name that
+// says it is 66 long, and the 64 bytes after the def are not the def's.
+// (Under ASan the unfixed reader's quote was a heap over-read: found by the
+// nightly fuzzing of 4 December 2026, in fuzz_synthdef and fuzz_synthdef_play.)
+TEST_CASE("SynthDef names: a variant's name too long to be a name is refused, when the def ends inside it",
+          "[synthdef][counts]") {
+    EngineFixture fx;
+    Def d;
+    d.i32(0x53436766).i32(2).i16(1);
+    d.str("v").i32(0).i32(0).i32(0).i32(0);   // no constants, controls, control names or units
+    d.i16(1);                                  // one variant
+    d.i8(66).i8('a').i8('b');                  // its name: 66 bytes, it says, and here the def ends
+    CHECK_FALSE(loads(fx, d.bytes()));
+    stillRunning(fx);
+}

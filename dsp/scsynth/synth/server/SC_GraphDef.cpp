@@ -126,36 +126,37 @@ static uint32 readArrayCount(World* inWorld, const char*& buffer, const char* en
 // The fewest bytes a count field takes in a def of this version.
 inline size_t countBytes(int version) { return version >= 2 ? 4 : 2; }
 
-void ReadName(const char*& buffer, const char* end, int32* name) {
-    uint32 namelen = readUInt8(buffer, end);
-    if (namelen >= kSCNameByteLen) {
+// The length of the name that follows: the byte before it, checked against
+// `limit`, the bytes a name of its kind is kept in. One too long is refused,
+// and the refusal quotes what of the name these bytes hold: the length byte
+// can say more than there are. Every reader of a name asks here, so none
+// quotes past the end (SkipName once did: a heap over-read the fuzzer found,
+// test/fuzz/corpus/synthdef/regressions).
+static uint32 readNameLen(const char*& buffer, const char* end, uint32 limit, const char* what) {
+    const uint32 namelen = readUInt8(buffer, end);
+    if (namelen >= limit) {
         std::ostringstream os;
-        os << "name too long (> " << kSCNameByteLen - 1 << " chars): " << std::string(buffer, std::min<size_t>(namelen, end - buffer));
+        os << what << " too long (> " << limit - 1 << " chars): "
+           << std::string(buffer, std::min<size_t>(namelen, end - buffer));
         throw std::runtime_error(os.str());
     }
+    return namelen;
+}
+
+void ReadName(const char*& buffer, const char* end, int32* name) {
+    const uint32 namelen = readNameLen(buffer, end, kSCNameByteLen, "name");
     memset(name, 0, kSCNameByteLen);
     readData(buffer, end, (char*)name, namelen);
 }
 
 void SkipName(const char*& buffer, const char* end) {
-    uint32 namelen = readUInt8(buffer, end);
-    if (namelen >= kSCNameByteLen) {
-        std::ostringstream os;
-        os << "name too long (> " << kSCNameByteLen - 1 << " chars): " << std::string(buffer, namelen);
-        throw std::runtime_error(os.str());
-    }
+    const uint32 namelen = readNameLen(buffer, end, kSCNameByteLen, "name");
     checkBufferSpace(buffer, end, namelen);
     buffer += namelen;
 }
 
 void ReadNodeDefName(const char*& buffer, const char* end, int32* name) {
-    uint32 namelen = readUInt8(buffer, end);
-    if (namelen >= kSCNodeDefNameByteLen) {
-        std::ostringstream os;
-        os << "node definition name too long (> " << kSCNodeDefNameByteLen - 1
-           << " chars): " << std::string(buffer, std::min<size_t>(namelen, end - buffer));
-        throw std::runtime_error(os.str());
-    }
+    const uint32 namelen = readNameLen(buffer, end, kSCNodeDefNameByteLen, "node definition name");
     memset(name, 0, kSCNodeDefNameByteLen);
     readData(buffer, end, (char*)name, namelen);
 }
