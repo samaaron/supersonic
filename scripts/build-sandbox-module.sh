@@ -14,7 +14,15 @@
 # That folder holds everything the native build needs, so it can be copied to
 # a machine with no Emscripten, WABT or Rust.
 #
-#   scripts/build-sandbox-module.sh [build dir]     default: build/sandbox-module
+#   scripts/build-sandbox-module.sh [build dir] [--sbom]     default: build/sandbox-module
+#
+# --sbom also writes the module's SBOMs to <that folder>/sbom: a CycloneDX
+# document each for SuperSonic and Clockwork (clockwork/scripts/sbom.mjs,
+# target module). They list the crates, the vendored code and the Emscripten
+# system libraries in the module. Writing them fails if the build compiled a
+# file that no component list covers, or if the Emscripten on the PATH is not
+# the version Clockwork's list records. A native build's SBOMs refer to these
+# documents, so a build whose SBOMs are published needs --sbom.
 #
 # The module is the web module's sources (scripts/build-web.sh), built without
 # threads and with a private memory. It needs the same tools: emcc on the
@@ -24,7 +32,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_DIR="${1:-$ROOT/build/sandbox-module}"
+BUILD_DIR=""
+SBOM=0
+for arg in "$@"; do
+    case "$arg" in
+        --sbom) SBOM=1 ;;
+        *) BUILD_DIR="$arg" ;;
+    esac
+done
+BUILD_DIR="${BUILD_DIR:-$ROOT/build/sandbox-module}"
 
 command -v emcc >/dev/null || {
     echo "emcc not found. Run: source <emsdk>/emsdk_env.sh" >&2; exit 1; }
@@ -40,10 +56,20 @@ emcmake cmake -B "$BUILD_DIR" -S "$ROOT" \
     -DCLOCKWORK_SCHEDULER=ON \
     -DCLOCKWORK_SANDBOX_MODULE=ON \
     -DCLOCKWORK_WEB_KEEP_NAMES=ON \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     ${CLOCKWORK_RUST_NIGHTLY:+-DCLOCKWORK_RUST_NIGHTLY="$CLOCKWORK_RUST_NIGHTLY"} \
     > "$BUILD_DIR.configure.log" 2>&1 || { cat "$BUILD_DIR.configure.log"; exit 1; }
 cmake --build "$BUILD_DIR" --parallel
 
 [ -f "$BUILD_DIR/sandbox/clockwork_module.h" ] || {
     echo "the build wrote no $BUILD_DIR/sandbox/clockwork_module.h" >&2; exit 1; }
+
+# The SBOMs are written from the build's compile_commands.json and
+# CMakeCache.txt. Any from an earlier build are removed first, so a failed
+# write leaves none.
+if [ "$SBOM" = 1 ]; then
+    rm -rf "$BUILD_DIR/sandbox/sbom"
+    node "$ROOT/clockwork/scripts/sbom.mjs" --root "$ROOT" target module "$BUILD_DIR/sandbox/sbom" \
+        "$(git -C "$ROOT" rev-parse --short=7 HEAD)" --build "$BUILD_DIR"
+fi
 echo "$BUILD_DIR/sandbox"

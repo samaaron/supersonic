@@ -587,8 +587,11 @@ jobs:
   # and translated to C by wasm2c (scripts/build-sandbox-module.sh). A product
   # that runs the engine in a memory sandbox (the Sonic Pi plugin) compiles that
   # C with the compiler of each platform it ships on. This job checks that the
-  # module builds from this commit. The product CI compiles the generated C on
-  # each platform and runs its tests through the sandboxed engine.
+  # module builds from this commit and that its SBOMs can be written (--sbom):
+  # every file the build compiled is covered by a component list, and the
+  # Emscripten installed below is the version Clockwork's list records. The
+  # product CI compiles the generated C on each platform and runs its tests
+  # through the sandboxed engine.
   sandbox-module:
     runs-on: ubuntu-latest
     name: sandbox-module
@@ -619,4 +622,4 @@ jobs:
           components: rust-src
 
       - name: Build the sandbox module
-        run: scripts/build-sandbox-module.sh build/sandbox-module
+        run: scripts/build-sandbox-module.sh build/sandbox-module --sbom

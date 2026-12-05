@@ -1,0 +1,61 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "supersonic",
+      "name": "supersonic"
+    }
+  },
+  "vulnerabilities": [
+    {
+      "id": "CVE-2025-26519",
+      "source": {
+        "name": "OSV",
+        "url": "https://osv.dev/vulnerability/CVE-2025-26519"
+      },
+      "affects": [
+        {
+          "ref": "musl"
+        }
+      ],
+      "analysis": {
+        "state": "not_affected",
+        "justification": "code_not_present",
+        "detail": "The out-of-bounds write is in iconv (musl's src/locale/iconv.c), when it converts EUC-KR text to UTF-8. Emscripten links from musl only the functions that a module calls. No file in dsp, front or host calls iconv or iconv_open, or includes iconv.h. The linker's map of the sandbox module that scripts/build-sandbox-module.sh builds (sandbox/clockwork_module.map) names no iconv symbol. Clockwork's statement covers Clockwork's code in the module."
+      },
+      "properties": [
+        {
+          "name": "clockwork:review_by",
+          "value": "2027-06-05"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-107891",
+      "source": {
+        "name": "OSV",
+        "url": "https://osv.dev/vulnerability/CVE-2026-107891"
+      },
+      "affects": [
+        {
+          "ref": "musl"
+        }
+      ],
+      "analysis": {
+        "state": "not_affected",
+        "justification": "code_not_present",
+        "detail": "The integer overflows are in regcomp (musl's src/regex/regcomp.c), when it compiles a regular expression that comes from an untrusted source. Emscripten links from musl only the functions that a module calls. No file in dsp, front or host calls regcomp or regexec, or includes regex.h. The linker's map of the sandbox module that scripts/build-sandbox-module.sh builds (sandbox/clockwork_module.map) names no regcomp symbol. Clockwork's statement covers Clockwork's code in the module."
+      },
+      "properties": [
+        {
+          "name": "clockwork:review_by",
+          "value": "2027-06-05"
+        }
+      ]
+    }
+  ]
+}
