@@ -33,10 +33,16 @@ typedef struct {
     double samplerate;
 } buffer_info_t;
 
-// The guard layout a client allocates around a sample, from the code that
-// applies it (buffer_commands.cpp): frames before and after the audio.
-uint32_t supersonic_buffer_guard_before(void);
-uint32_t supersonic_buffer_guard_after(void);
+// Guard frames allocated around a sample's audio. They are constants and
+// inline functions in this header because two files need them:
+// buffer_commands.cpp, which applies them, and front/supersonic_commands.cpp,
+// which lays out the buffer. In a sandboxed build the front end is native
+// and is not linked with the guest, so it cannot call a function defined in
+// buffer_commands.cpp.
+#define SUPERSONIC_BUFFER_GUARD_BEFORE 3u   // frames before the start, read by cubic interpolation
+#define SUPERSONIC_BUFFER_GUARD_AFTER  1u   // frames after the end, read by linear interpolation
+static inline uint32_t supersonic_buffer_guard_before(void) { return SUPERSONIC_BUFFER_GUARD_BEFORE; }
+static inline uint32_t supersonic_buffer_guard_after(void)  { return SUPERSONIC_BUFFER_GUARD_AFTER; }
 
 // Set buffer data from pre-allocated memory.
 // When hasGuardSamples is true (WASM/JS path), the data pointer includes

@@ -28,11 +28,8 @@
 
 static inline int32_t BUFMASK(int32_t x) { return (1 << (31 - CLZ(x))) - 1; }
 
-#define GUARD_BEFORE 3   // frames before the start (cubic interpolation reaches back)
-#define GUARD_AFTER  1   // frames after the end (linear interpolation reaches forward)
-
-extern "C" uint32_t supersonic_buffer_guard_before(void) { return GUARD_BEFORE; }
-extern "C" uint32_t supersonic_buffer_guard_after(void)  { return GUARD_AFTER; }
+#define GUARD_BEFORE SUPERSONIC_BUFFER_GUARD_BEFORE
+#define GUARD_AFTER  SUPERSONIC_BUFFER_GUARD_AFTER
 
 int buffer_set_data(World* world, int bufnum, float* data, int numFrames, int numChannels,
                     double sampleRate, bool hasGuardSamples) {
