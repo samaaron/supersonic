@@ -763,6 +763,7 @@ scsynth answers these itself, on every host.
 | `← /clockwork/asset/committed i:bufnum` | A buffer was bound to the frames the client committed (`/b_allocRead`, `/b_allocReadChannel`, `/b_allocFile`, `loadSample()`). |
 | `← /clockwork/asset/released i:bufnum` | The guest let go of a committed buffer's frames: a `/b_free`, or a replacement. |
 | `← /supersonic/synthdef/loaded s:name` | Per definition after a `/d_recv`. W only. |
+| `← /supersonic/node/refused i:nodeID s:command s:reason` | A command that makes a node (`/s_new`, `/s_newargs`, `/g_new`, `/p_new`) was refused: the node it named was not made, and no `/n_go` or `/n_end` follows for it. Sent to every client registered with `/notify`, in the block that refused the command. `reason` is the text `/fail` gives, and `/fail` still goes to the sender as scsynth sends it. `/g_new` names the group it was making when it stopped. A node requested with id -1 is not reported. |
 | `→ /supersonic/buffer/read i:bufnum i:bufOffset i:assetsOffset i:frames i:channels f:rate` | Copies interleaved frames from the assets area into an allocated buffer. `/done` or `/fail`. |
 | `→ /supersonic/buffer/publish i:bufnum i:bufOffset i:frames i:returnsOffset` | Copies a buffer's frames into the returns area (`frames < 0`: to the end). `← /supersonic/buffer/published i:bufnum i:channels i:frames f:rate`, or `/fail`. |
 | `→ /supersonic/piano/wavetable [i:bufnum]` | The piano UGen plays from channel 0 of `bufnum`; none, or -1, takes the table away. `/done` or `/fail`. |

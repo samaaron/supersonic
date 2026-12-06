@@ -1162,6 +1162,40 @@ test.describe("/s_new semantic tests", () => {
     expect(result.panValue).toBeCloseTo(-0.75, 5);
   });
 
+  // A command that makes a node can be refused, and /fail does not name the node. Every /notify client is sent
+  // /supersonic/node/refused with the node's id, the command and the reason, so a client waiting for that node's
+  // /n_end knows none is coming.
+  test("a second /s_new with an id in use sends /supersonic/node/refused with the id, and /fail as scsynth sends it", async ({ page, sonicConfig }) => {
+    await page.goto("/test/harness.html");
+
+    const result = await page.evaluate(async (config) => {
+      const sonic = new window.SuperSonic(config);
+      await sonic.init();
+      await sonic.send("/notify", 1);
+      await sonic.loadSynthDef("sonic-pi-beep");
+
+      const seen = [];
+      sonic.on("in", (msg) => { if (["/n_go", "/fail", "/supersonic/node/refused"].includes(msg[0])) seen.push(msg); });
+      const until = (address, count) => new Promise((resolve) => {
+        const began = Date.now();
+        const look = () => (seen.filter((m) => m[0] === address).length >= count || Date.now() - began > 2000 ? resolve() : setTimeout(look, 10));
+        look();
+      });
+
+      await sonic.send("/s_new", "sonic-pi-beep", 1000, 0, 0, "release", 60);
+      await until("/n_go", 1);
+      await sonic.send("/s_new", "sonic-pi-beep", 1000, 0, 0, "release", 60);
+      await until("/supersonic/node/refused", 1);
+      await until("/fail", 1);
+      await sonic.send("/n_free", 1000);
+      return seen;
+    }, sonicConfig);
+
+    expect(result.filter((m) => m[0] === "/n_go").map((m) => m[1])).toEqual([1000]);   // one node started, and no second one
+    expect(result.filter((m) => m[0] === "/supersonic/node/refused")).toEqual([["/supersonic/node/refused", 1000, "/s_new", "duplicate node ID"]]);
+    expect(result.filter((m) => m[0] === "/fail")).toEqual([["/fail", "/s_new", "duplicate node ID"]]);
+  });
+
   test("sends /n_go notification on creation", async ({ page, sonicConfig }) => {
     await page.goto("/test/harness.html");
 

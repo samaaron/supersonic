@@ -151,6 +151,7 @@ void Node_MapControl(Node* inNode, int32 inHash, int32* inName, int inIndex, int
 void Node_MapAudioControl(Node* inNode, int inIndex, int inBus);
 void Node_MapAudioControl(Node* inNode, int32 inHash, int32* inName, int inIndex, int inBus);
 void Node_StateMsg(Node* inNode, int inState);
+void Node_Refused(World* inWorld, int32 inID, int inCommand, int inErr);   // SuperSonic; inErr is an SCErr
 void Node_Trace(Node* inNode);
 void Node_SendReply(Node* inNode, int replyID, const char* cmdName, int numArgs, const float* values);
 void Node_SendReply(Node* inNode, int replyID, const char* cmdName, float value);

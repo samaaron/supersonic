@@ -1427,6 +1427,25 @@ void NodeReplyMsg::Perform() {
 
 
 void NodeEndMsg::Perform() {
+    // SuperSonic: a node the server did not make (Node_Refused): its id, the command and the reason, as /fail words it
+    if (mState == kNode_Refused) {
+        static const char* const kCommands[] = { "/s_new", "/s_newargs", "/g_new", "/p_new" };
+        char reason[128];
+        SC_ErrorString(mGroupID, reason, mPrevNodeID);
+        small_scpacket refused;
+        refused.adds("/supersonic/node/refused");
+        refused.maketags(4);
+        refused.addtag(',');
+        refused.addtag('i');
+        refused.addtag('s');
+        refused.addtag('s');
+        refused.addi(mNodeID);
+        refused.adds(kCommands[mIsGroup]);
+        refused.adds(reason);
+        for (const auto& addr : *mWorld->hw->mUsers)
+            SendReply(&addr, refused.data(), refused.size());
+        return;
+    }
     small_scpacket packet;
     switch (mState) {
     case kNode_Go:

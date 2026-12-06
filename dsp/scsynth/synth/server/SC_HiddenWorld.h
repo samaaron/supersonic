@@ -85,6 +85,13 @@ struct NodeEndMsg {
     void Perform();
 };
 
+// SuperSonic: a NodeEndMsg for a node the server did not make (Node_Refused). Its state is this value, which is
+// none of the plugin interface's kNode_* (SC_Node.h). mNodeID is the id the command gave the node, mGroupID the
+// SCErr, mPrevNodeID the id that error's text names (a group or a node that was not found), and mIsGroup the
+// command, one of kRefused_*.
+enum { kNode_Refused = 100 };
+enum { kRefused_s_new, kRefused_s_newargs, kRefused_g_new, kRefused_p_new };
+
 // Frees a list of GraphDefs (linked by mNext) and sends /d_removed for each
 // to every registered client. Upstream sends it to the NRT thread through a
 // FIFO in real-time mode; here every stage runs on one thread, so the release

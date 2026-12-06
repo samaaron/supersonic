@@ -941,14 +941,16 @@ SCErr meth_d_free(World* inWorld, int inSize, const char* inData, const ReplyAdd
 bool Graph_InitUnits(Graph* inGraph);
 
 // 'argtype' is false for setn type args
-SCErr meth_s_do_new(World* inWorld, int inSize, const char* inData, bool argtype) {
+// SuperSonic: `nodeID` is the id the message gives the synth, for the caller to report a refusal by (Node_Refused);
+// it is left as it was when the message has no synthdef name to read.
+static SCErr s_do_new(World* inWorld, int inSize, const char* inData, bool argtype, int32& nodeID) {
     SCErr err;
     sc_msg_iter msg(inSize, inData);
     int32* defname = msg.gets4();
     if (!defname)
         return kSCErr_WrongArgType;
 
-    int32 nodeID = msg.geti();
+    nodeID = msg.geti();
     int32 addAction = msg.geti();
 
     GraphDef* def = World_GetGraphDef(inWorld, defname);
@@ -1018,6 +1020,14 @@ SCErr meth_s_do_new(World* inWorld, int inSize, const char* inData, bool argtype
     return kSCErr_None;
 }
 
+SCErr meth_s_do_new(World* inWorld, int inSize, const char* inData, bool argtype) {
+    int32 nodeID = -1;
+    const SCErr err = s_do_new(inWorld, inSize, inData, argtype, nodeID);
+    if (err)
+        Node_Refused(inWorld, nodeID, argtype ? kRefused_s_new : kRefused_s_newargs, err);
+    return err;
+}
+
 SCErr meth_s_new(World* inWorld, int inSize, const char* inData, const ReplyAddress*) {
     return meth_s_do_new(inWorld, inSize, inData, true);
 }
@@ -1026,12 +1036,15 @@ SCErr meth_s_newargs(World* inWorld, int inSize, const char* inData, const Reply
     return meth_s_do_new(inWorld, inSize, inData, false);
 }
 
-SCErr meth_g_new(World* inWorld, int inSize, const char* inData, const ReplyAddress* /*inReply*/) {
+// SuperSonic: `making` is the id of the group the message was making when it was refused, for the caller to report
+// (Node_Refused). The groups before it in the message are made, and the ones after it are not reached.
+static SCErr g_do_new(World* inWorld, int inSize, const char* inData, int32& making) {
     SCErr err;
 
     sc_msg_iter msg(inSize, inData);
     while (msg.remain()) {
         int32 newGroupID = msg.geti();
+        making = newGroupID;
         int32 addAction = msg.geti();
 
         Group* newGroup = nullptr;
@@ -1093,9 +1106,21 @@ SCErr meth_g_new(World* inWorld, int inSize, const char* inData, const ReplyAddr
     return kSCErr_None;
 }
 
-SCErr meth_p_new(World* inWorld, int inSize, const char* inData, const ReplyAddress* inReply) {
+static SCErr g_new_as(World* inWorld, int inSize, const char* inData, int inCommand) {
+    int32 making = -1;
+    const SCErr err = g_do_new(inWorld, inSize, inData, making);
+    if (err)
+        Node_Refused(inWorld, making, inCommand, err);
+    return err;
+}
+
+SCErr meth_g_new(World* inWorld, int inSize, const char* inData, const ReplyAddress* /*inReply*/) {
+    return g_new_as(inWorld, inSize, inData, kRefused_g_new);
+}
+
+SCErr meth_p_new(World* inWorld, int inSize, const char* inData, const ReplyAddress* /*inReply*/) {
     /* we emulate the concept of parallel groups by using sequential groups */
-    return meth_g_new(inWorld, inSize, inData, inReply);
+    return g_new_as(inWorld, inSize, inData, kRefused_p_new);
 }
 
 SCErr meth_n_free(World* inWorld, int inSize, const char* inData, const ReplyAddress* /*inReply*/) {

@@ -470,6 +470,27 @@ void Node_StateMsg(Node* inNode, int inState) {
     world->hw->mNodeEnds.Write(msg);
 }
 
+// SuperSonic: a command that makes a node was refused. Every client that has sent /notify is sent the id of the
+// node that was not made (/supersonic/node/refused, NodeEndMsg::Perform), in the block that refused the command,
+// through the queue /n_go and /n_end go through. /fail goes to the sender alone and names the command and the
+// reason, not the node, so a client that waits for a node's /n_end has no way to know that none is coming. A node
+// requested with a negative id (the server picks it) has no id a client knows, and is not reported.
+void Node_Refused(World* inWorld, int32 inID, int inCommand, int inErr) {
+    if (inID < 0)
+        return;
+    NodeEndMsg msg;
+    msg.mWorld = inWorld;
+    msg.mNodeID = inID;
+    msg.mGroupID = inErr;
+    msg.mPrevNodeID = inWorld->hw->mMissingNodeID;
+    msg.mNextNodeID = -1;
+    msg.mIsGroup = inCommand;
+    msg.mHeadID = -1;
+    msg.mTailID = -1;
+    msg.mState = kNode_Refused;
+    inWorld->hw->mNodeEnds.Write(msg);
+}
+
 void Unit_DoneAction(int doneAction, Unit* unit) {
     switch (doneAction) {
     case 1:
