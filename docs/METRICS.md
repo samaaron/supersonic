@@ -197,6 +197,14 @@ Web client only.
 
 ### Buffers and SynthDefs
 
+The synthdefs and buffers scsynth holds. scsynth sets these itself, about ten times a second, as guest counters in the engine's metrics, so they read the same in a browser, the desktop app and a plugin, whether the page's client or the host loaded the synthdefs and samples.
+
+| Property | Description |
+|----------|-------------|
+| `synthDefs` | Synthdefs scsynth holds |
+| `buffers` | Buffers that hold samples |
+| `bufferBytes` | The bytes of the samples those buffers hold (at most 4 GB: a counter is 32 bits) |
+
 Web client only. SuperSonic's own metrics, about the sample buffer pool and the synthdefs the client holds.
 
 | Property | Description |

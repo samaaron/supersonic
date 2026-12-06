@@ -55,6 +55,15 @@ export const scsynthProfile = Object.freeze({
                                 description: "pool segments; 1 means it has never grown" },
     loadedSynthDefs:          { slot: 7, type: "u32",
                                 description: "definitions this client holds, and will replay after a reload" },
+    // The synthdefs and buffers scsynth holds. scsynth sets these three in the engine's metrics itself
+    // (dsp/scsynth/scsynth_dsp.cpp, through clockwork's DspHost::metric), so they read the same on every target,
+    // whether this client loaded the synthdefs and samples or a host loaded them natively.
+    synthDefs:                { slot: 8, type: "u32",
+                                description: "synthdefs scsynth holds" },
+    buffers:                  { slot: 9, type: "u32",
+                                description: "buffers that hold samples" },
+    bufferBytes:              { slot: 10, type: "u32", unit: "bytes",
+                                description: "the bytes of the samples those buffers hold" },
   },
 
   /*
@@ -68,11 +77,12 @@ export const scsynthProfile = Object.freeze({
   metricsPanels: [
     {
       title: "Buffers & SynthDefs",
+      // Counts scsynth keeps, so the panel reads the same in a browser, the desktop app and a plugin. The sample
+      // pool's figures are the web client's alone and stay in getMetrics().
       rows: [
-        { label: "buf used",   cells: [{ key: "bufferPoolUsedBytes", format: "bytes" }] },
-        { label: "buf free",   cells: [{ key: "bufferPoolAvailableBytes", kind: "green", format: "bytes" }] },
-        { label: "buf allocs", cells: [{ key: "bufferPoolAllocations", kind: "dim" }] },
-        { label: "synthdefs",  cells: [{ key: "loadedSynthDefs" }] },
+        { label: "synthdefs", cells: [{ key: "synthDefs" }] },
+        { label: "buffers",   cells: [{ key: "buffers" }] },
+        { label: "buf used",  cells: [{ key: "bufferBytes", format: "bytes" }] },
       ],
     },
   ],

@@ -106,6 +106,35 @@ TEST_CASE("node_count is >= 2 after boot (root + default group)", "[node_tree_mi
     CHECK(count >= 2);
 }
 
+// scsynth sets three guest counters in the engine's metrics (clockwork's DspHost::metric): the synthdefs it
+// holds, the buffers that hold samples, and those samples' bytes. A client reads them there whether the page's
+// client loaded the synthdefs and samples or a plugin loaded them natively. Counter N is the
+// metrics' word 80 + N, and the three are 8, 9 and 10 (js/scsynth_profile.js).
+TEST_CASE("scsynth counts the synthdefs and the buffers it holds into the engine's metrics", "[node_tree_mirror][counts]") {
+    EngineFixture fx;
+    const PerformanceMetrics& m = fx.engine().getMetrics();
+    const auto synthdefs = [&] { return m.guest[8].load(std::memory_order_acquire); };
+    const auto buffers   = [&] { return m.guest[9].load(std::memory_order_acquire); };
+    const auto bytes     = [&] { return m.guest[10].load(std::memory_order_acquire); };
+    REQUIRE(synthdefs() == 0u);
+    REQUIRE(buffers() == 0u);
+    REQUIRE(bytes() == 0u);
+
+    REQUIRE(fx.loadSynthDef("sonic-pi-beep"));
+    CHECK(fx.pollUntil([&] { return synthdefs() == 1u; }));
+
+    REQUIRE(fx.sendAndExpectDone(osc_test::message("/b_alloc", 3, 1024, 2)));
+    CHECK(fx.pollUntil([&] { return buffers() == 1u && bytes() == 1024u * 2u * sizeof(float); }));
+    REQUIRE(fx.sendAndExpectDone(osc_test::message("/b_alloc", 4, 500, 1)));
+    CHECK(fx.pollUntil([&] { return buffers() == 2u && bytes() == (1024u * 2u + 500u) * sizeof(float); }));
+
+    REQUIRE(fx.sendAndExpectDone(osc_test::message("/b_free", 3)));
+    CHECK(fx.pollUntil([&] { return buffers() == 1u && bytes() == 500u * sizeof(float); }));
+
+    fx.send(osc_test::message("/d_free", "sonic-pi-beep"));
+    CHECK(fx.pollUntil([&] { return synthdefs() == 0u; }));
+}
+
 TEST_CASE("version is non-zero after boot (tree was modified)", "[node_tree_mirror]") {
     EngineFixture fx;
 

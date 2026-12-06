@@ -112,7 +112,13 @@ struct SupersonicGuest {
     size_t  piano_frames = 0;
     // How often ScopeOut2 found its slot released under it (guest_doors.h).
     uint32_t scope_defence_trips = 0;
+    // Frames rendered since scsynth last set its counters (dsp_process).
+    uint32_t frames_since_count = 0;
 };
+
+// The counters scsynth sets in the engine's metrics (DspHost::metric): the synthdefs and buffers it holds. The slots are the ones
+// js/scsynth_profile.js declares under the names synthDefs, buffers and bufferBytes.
+enum : uint32_t { kCounterSynthDefs = 8, kCounterBuffers = 9, kCounterBufferBytes = 10 };
 
 namespace {
 
@@ -821,6 +827,26 @@ void dsp_process(struct Dsp* dsp,
     // Channels the engine has no bus for still owe the host silence.
     for (uint32_t c = outs; c < n_out; ++c)
         if (out && out[c]) std::memset(out[c], 0, frames * sizeof(float));
+
+    // Sets scsynth's counters in the engine's metrics every tenth of a second: nothing waits on a count, so it is
+    // not taken every block. The synthdefs are the table's count, and a buffer holds samples when
+    // it has data. Both are this thread's to read: every command runs on it. A counter is 32 bits, so the bytes
+    // stop at 4 GB.
+    d->frames_since_count += n;
+    if (d->host.metric && d->frames_since_count >= (uint32_t)(w->mSampleRate / 10.0)) {
+        d->frames_since_count = 0;
+        uint32_t buffers = 0;
+        uint64_t bytes = 0;
+        for (uint32_t i = 0; i < w->mNumSndBufs; ++i) {
+            const SndBuf& buf = w->mSndBufs[i];
+            if (!buf.data) continue;
+            ++buffers;
+            bytes += (uint64_t)buf.samples * sizeof(float);
+        }
+        d->host.metric(d->host.ctx, kCounterSynthDefs, (uint32_t)w->hw->mGraphDefLib->NumItems());
+        d->host.metric(d->host.ctx, kCounterBuffers, buffers);
+        d->host.metric(d->host.ctx, kCounterBufferBytes, bytes > UINT32_MAX ? UINT32_MAX : (uint32_t)bytes);
+    }
 }
 
 /*
