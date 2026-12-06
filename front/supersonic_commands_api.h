@@ -35,7 +35,8 @@ int supersonic_commands_send(SupersonicCommands* f, const uint8_t* osc, uint32_t
 
 /* Up to `max` messages: the engine's replies the front did not keep for
  * itself, then the front's own answers, in order. The bytes are the front's
- * until the next poll. */
+ * until the next poll. `ntp` is the engine's time when it wrote the reply
+ * (clockwork_client.h), and 0 on an answer the front made. */
 uint32_t supersonic_commands_poll(SupersonicCommands* f, ClockworkClientMessage* out, uint32_t max);
 
 /* Without own threads: the file work queued so far, on the calling thread. */

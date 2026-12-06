@@ -443,7 +443,7 @@ TEST_CASE("host transports: TCP is the command port when asked, and a reply reac
     CHECK(log.at(0) == "/status");
 
     const auto reply = osc_test::message("/status.reply", int32_t{1});
-    REQUIRE(transport->deliver(reply.ptr(), reply.size(), /*token*/ 0));
+    REQUIRE(transport->deliver(reply.ptr(), reply.size(), /*token*/ 0, /*ntp*/ 0));
     const auto got = readFramed(fd);
     REQUIRE_FALSE(got.empty());
     CHECK(osc_test::parseAddress(got.data(), static_cast<uint32_t>(got.size())) == "/status.reply");

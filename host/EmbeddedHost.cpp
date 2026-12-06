@@ -21,10 +21,12 @@ namespace {
 // The engine→application boundary: everything the engine says to its one
 // client lands on onMessage, on the engine's control thread. An embedded
 // application sends without tokens, so none is handed on.
+// onMessage takes the OSC alone, so the time the engine wrote the message
+// is not passed on either.
 class CallbackClientTransport final : public IOscTransport {
 public:
     explicit CallbackClientTransport(EmbeddedHost::Callbacks* cb) : mCb(cb) {}
-    bool deliver(const uint8_t* data, uint32_t size, uint32_t /*token*/) override {
+    bool deliver(const uint8_t* data, uint32_t size, uint32_t /*token*/, uint64_t /*ntp*/) override {
         if (!mCb || !mCb->onMessage) return false;
         mCb->onMessage(data, size);
         return true;

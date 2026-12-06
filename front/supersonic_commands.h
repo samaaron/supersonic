@@ -133,7 +133,10 @@ public:
     // For a front made with no `replies`: the handle's replies, polled
     // (clockwork_client_poll), with the ones that answer the front's own sends
     // kept and acted on, then the front's answers to the asker in the order
-    // they were made. The bytes are the front's until the next poll.
+    // they were made. The bytes are the front's until the next poll. A reply
+    // of the engine's has the engine's time when it wrote it
+    // (ClockworkClientMessage::ntp); an answer the front made has 0 there, and
+    // 0 for its sequence number.
     uint32_t    poll(ClockworkClientMessage* out, uint32_t max);
     const char* describe() const override {
         return "the file verbs (/b_allocRead, /b_read, /b_write, /d_load...) answered here, through the lanes";
@@ -256,7 +259,7 @@ private:
     IOscTransport*   mReplies;
     // A polled front's answers, until its next poll hands them out; and the
     // frames that poll handed out, kept until the next.
-    struct Polled { std::vector<uint8_t> bytes; uint32_t token, sequence; };
+    struct Polled { std::vector<uint8_t> bytes; uint32_t token, sequence; uint64_t ntp; };
     std::mutex                                            mAnswersMut;
     std::deque<std::pair<uint32_t, std::vector<uint8_t>>> mAnswers;
     std::vector<Polled>                                   mPolled;

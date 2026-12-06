@@ -64,6 +64,11 @@ Commands::poll(out, max)   // polls the handle; keeps what answers the front's o
 and keys what it is waiting for by token, verb and buffer number, as the
 in-process front does.
 
+Each message `poll` returns has the time the engine wrote it, in `ntp`
+(clockwork's docs/TRANSPORTS.md, "A reply's time"): `/n_end` has the time of
+the block the node ended in. An answer the front made itself was not written
+by the engine: its `ntp` is 0, and so is its sequence number.
+
 Two tokens are the front's own, `0xFFFFFFFF` and `0xFFFFFFFE`: a client must
 not send with them.
 

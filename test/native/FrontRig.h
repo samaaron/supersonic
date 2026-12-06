@@ -41,12 +41,12 @@ struct RecordingSink final : IOscTransport {
     // Where a delivery goes on to: the fixture's own reply log.
     IOscTransport*    next = nullptr;
 
-    bool deliver(const uint8_t* d, uint32_t n, uint32_t token) override {
+    bool deliver(const uint8_t* d, uint32_t n, uint32_t token, uint64_t ntp) override {
         {
             std::lock_guard<std::mutex> lock(mu);
             sent.push_back({ token, OscReply{ osc_test::parseAddress(d, n), std::vector<uint8_t>(d, d + n), token } });
         }
-        return next ? next->deliver(d, n, token) : true;
+        return next ? next->deliver(d, n, token, ntp) : true;
     }
 
     // The first reply at `addr` for `token`, and with `cmd`, the first whose

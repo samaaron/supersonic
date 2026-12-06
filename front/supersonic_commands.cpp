@@ -1028,7 +1028,8 @@ void Commands::reply(uint32_t token, const uint8_t* data, uint32_t size) {
         return;
     }
     if (mReplies) {
-        mReplies->deliver(data, size, token);
+        // The front made this answer, not the engine, so it has no engine time: 0.
+        mReplies->deliver(data, size, token, 0);
         return;
     }
     std::lock_guard<std::mutex> lock(mAnswersMut);
@@ -1175,12 +1176,13 @@ uint32_t Commands::poll(ClockworkClientMessage* out, uint32_t max) {
     for (uint32_t i = 0; i < n; ++i) {
         const auto& m = taken[i];
         if (egress(m.bytes, m.length, m.token)) continue;
-        passed.push_back({ std::vector<uint8_t>(m.bytes, m.bytes + m.length), m.token, m.sequence });
+        passed.push_back({ std::vector<uint8_t>(m.bytes, m.bytes + m.length), m.token, m.sequence, m.ntp });
     }
     {
         std::lock_guard<std::mutex> lock(mAnswersMut);
         while (!mAnswers.empty() && passed.size() < max) {
-            passed.push_back({ std::move(mAnswers.front().second), mAnswers.front().first, 0 });
+            // The front made this answer: no ring gave it a sequence number, and the engine gave it no time.
+            passed.push_back({ std::move(mAnswers.front().second), mAnswers.front().first, 0, 0 });
             mAnswers.pop_front();
         }
     }
@@ -1190,6 +1192,7 @@ uint32_t Commands::poll(ClockworkClientMessage* out, uint32_t max) {
         out[i].length   = static_cast<uint32_t>(mPolled[i].bytes.size());
         out[i].token    = mPolled[i].token;
         out[i].sequence = mPolled[i].sequence;
+        out[i].ntp      = mPolled[i].ntp;
     }
     return static_cast<uint32_t>(mPolled.size());
 }
