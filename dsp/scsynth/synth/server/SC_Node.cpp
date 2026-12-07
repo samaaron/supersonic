@@ -337,7 +337,9 @@ void Node_SendTrigger(Node* inNode, int triggerID, float value) {
     msg.mNodeID = inNode->mID;
     msg.mTriggerID = triggerID;
     msg.mValue = value;
-    world->hw->mTriggers.Write(msg);
+    // SuperSonic: a full queue drops the message. It is counted, and dsp_process logs the count.
+    if (!world->hw->mTriggers.Write(msg))
+        world->hw->mNotificationsDropped++;
 }
 
 // Send a reply from a node to a client program.
@@ -467,7 +469,9 @@ void Node_StateMsg(Node* inNode, int inState) {
         msg.mTailID = -1;
     }
     msg.mState = inState;
-    world->hw->mNodeEnds.Write(msg);
+    // SuperSonic: a full queue drops the notification. It is counted, and dsp_process logs the count.
+    if (!world->hw->mNodeEnds.Write(msg))
+        world->hw->mNotificationsDropped++;
 }
 
 // SuperSonic: a command that makes a node was refused. Every client that has sent /notify is sent the id of the
@@ -488,7 +492,8 @@ void Node_Refused(World* inWorld, int32 inID, int inCommand, int inErr) {
     msg.mHeadID = -1;
     msg.mTailID = -1;
     msg.mState = kNode_Refused;
-    inWorld->hw->mNodeEnds.Write(msg);
+    if (!inWorld->hw->mNodeEnds.Write(msg))
+        inWorld->hw->mNotificationsDropped++;
 }
 
 void Unit_DoneAction(int doneAction, Unit* unit) {

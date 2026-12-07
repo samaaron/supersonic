@@ -140,6 +140,9 @@ struct HiddenWorld {
     // SuperSonic (plural guest): Node_SendReply's dropped replies, each kind logged five times.
     uint32 mSendReplyAllocFails;
     uint32 mSendReplyFifoFulls;
+    // SuperSonic: the /tr messages and node notifications dropped because mTriggers or mNodeEnds was full
+    // (Node_SendTrigger, Node_StateMsg, Node_Refused). dsp_process logs the count (scsynth_dsp.cpp).
+    uint32 mNotificationsDropped;
     // SuperSonic (plural guest): Group_DumpNodeTree's indentation while it recurses through the calc funcs.
     int32 mDumpTabCount;
     // SuperSonic (plural guest): the definition parser's reason for refusing, for a catch that cannot ask

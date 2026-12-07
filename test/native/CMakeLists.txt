@@ -99,6 +99,7 @@ add_executable(SuperSonicNativeTests
     test_cold_swap_send_reply.cpp
     test_notify_clients.cpp
     test_node_refused.cpp
+    test_notifications_dropped.cpp
     test_stream_client_registration.cpp
     test_input_channels.cpp
     test_rapid_switching.cpp

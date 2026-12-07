@@ -114,6 +114,10 @@ struct SupersonicGuest {
     uint32_t scope_defence_trips = 0;
     // Frames rendered since scsynth last set its counters (dsp_process).
     uint32_t frames_since_count = 0;
+    // HiddenWorld::mNotificationsDropped when dsp_process last logged it, and the frames rendered since that line.
+    // The frames start at the most a uint32_t holds, so the first line is never held back.
+    uint32_t drops_logged = 0;
+    uint32_t frames_since_drop_log = UINT32_MAX;
 };
 
 // The counters scsynth sets in the engine's metrics (DspHost::metric): the synthdefs and buffers it holds. The slots are the ones
@@ -816,6 +820,20 @@ void dsp_process(struct Dsp* dsp,
     EngineCore_RunBlock(w, n_in);
     // /tr, /n_go, /n_end produced by this pass.
     EngineCore_FlushNotifications(w);
+    // The /tr messages and node notifications dropped because their queue was full
+    // (HiddenWorld::mNotificationsDropped) are logged here: a line a second of audio at most, giving the drops since
+    // the last line and the drops since boot. A queue holds one fewer message than its size, and both queues are
+    // the same size.
+    static_assert(SC_TRIGGERS_FIFO_SIZE == SC_NODE_ENDS_FIFO_SIZE, "the line gives one queue size for both queues");
+    if (d->frames_since_drop_log < UINT32_MAX - n) d->frames_since_drop_log += n;
+    const uint32_t dropped = w->hw->mNotificationsDropped;
+    if (dropped != d->drops_logged && d->frames_since_drop_log >= (uint32_t)w->mSampleRate) {
+        const uint32_t since = dropped - d->drops_logged;
+        scprintf(w, "ERROR: %u node notification%s dropped: more than %d in one block (%u since start)", since,
+                 since == 1 ? "" : "s", SC_NODE_ENDS_FIFO_SIZE - 1, dropped);
+        d->drops_logged = dropped;
+        d->frames_since_drop_log = 0;
+    }
 
     // OUT: drain the output region. What leaves here is what clockwork taps
     // for a client (the OUT tap, written after this returns): no tap of our
