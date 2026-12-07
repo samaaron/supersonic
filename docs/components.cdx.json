@@ -133,6 +133,7 @@
           "expression": "GPL-2.0-or-later"
         }
       ],
+      "copyright": "(c) Paul Kellett, Dan Stowell (MdaUGens)",
       "externalReferences": [
         {
           "type": "vcs",
