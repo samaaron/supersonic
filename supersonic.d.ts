@@ -518,6 +518,12 @@ export interface SuperSonicMetrics {
   clockDriftUs: number;
   /** Times the audio clock was re-anchored since boot. */
   clockAnchors: number;
+  /** The anchor the audio clock last settled on: the clock is settled while this equals `clockAnchors`. */
+  clockSettles: number;
+  /** How far the audio clock moved when it last settled (µs): positive on, negative back. */
+  clockSettleMoveUs: number;
+  /** Blocks from the audio clock's last anchor to its settle. */
+  clockSettleBlocks: number;
 
   // Link (native only; 0 on the web, where there is no Link session)
   /** Connected Ableton Link peers on the network. */
@@ -992,6 +998,21 @@ export interface ClockworkClock {
    * independent of any wall-clock-vs-audio-clock skew.
    */
   now(): number;
+
+  /**
+   * Resolves once the engine's clock has settled after its last anchor. An anchor (the engine's first block, a
+   * device change, the audio back after being away) is one reading of the wall clock, and the engine moves its
+   * clock to the median of the readings after it, some 64 blocks later. What is scheduled before then lands off
+   * by that move, so wait on this before scheduling what must be in time from the start. Resolves at once on a
+   * settled clock; after a new anchor it waits for that anchor's settle.
+   *
+   * @example
+   * await sonic.clock.settled();
+   * sonic.sendOSC(osc.encodeBundle(sonic.clock.now() + 0.05, packets));
+   *
+   * @returns how far the settle moved the clock (µs: positive on, negative where it slowed) and in how many blocks
+   */
+  settled(): Promise<{ moveUs: number; blocks: number }>;
 
   /**
    * Current NTP time from the system wall clock. Use only when matching

@@ -177,6 +177,9 @@ All hosts. Written once when the engine starts.
 |----------|-------------|
 | `clockDriftUs` | The difference between the audio clock and the wall clock (µs, signed), smoothed. All hosts |
 | `clockAnchors` | Times the audio clock was re-anchored since boot. All hosts |
+| `clockSettles` | The anchor the audio clock last settled on: the clock is settled while this equals `clockAnchors`. All hosts |
+| `clockSettleMoveUs` | How far the audio clock moved when it last settled (µs, signed): positive on, negative back. All hosts |
+| `clockSettleBlocks` | Blocks from the audio clock's last anchor to its settle. All hosts |
 | `clockOffsetMs` | Clock offset for syncing with another system (`setClockOffset()`). Web client only |
 
 ### Client State

@@ -46,11 +46,9 @@ function engineNtpAt(sonic, contextTime) {
 // it holds its first wall-clock reading until then and moves once to the median of the readings it took
 // (TimeSource.h). A measurement that needs sample accuracy waits for that, or the correction lands between
 // scheduling and playing: 17 samples on a loaded CI runner (2026-10-26).
-async function clockSettled(sonic, blocks = 2 * 64) {
-  const deadline = performance.now() + 5000;
-  while ((sonic.getMetrics().engineProcessCount || 0) < blocks && performance.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 10));
-  }
+// The engine says when (clock.settled()); returns the blocks it had rendered by then.
+async function clockSettled(sonic) {
+  await sonic.clock.settled();
   return sonic.getMetrics().engineProcessCount || 0;
 }
 function calculateRMS(samples, start = 0, end = samples.length) {
