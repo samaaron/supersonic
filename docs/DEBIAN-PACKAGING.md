@@ -131,12 +131,13 @@ What changes in the source package it writes:
   `-DCLOCKWORK_CARGO_LOCKED=OFF`: the archive's versions are not the lock
   file's, so cargo resolves against what is installed.
 
-Two crates stay in the tree: clockwork's midir fork, and
-`clockwork/external/symphonia-bundle-flac`, the crates.io 0.6.1 with one fix
-upstream has not released (`CLOCKWORK-CHANGES.md` there). A maintainer who
-prefers the archive's `symphonia-bundle-flac` removes the `[patch.crates-io]`
-table in `clockwork/rust/Cargo.toml`, and loses that fix until upstream
-releases it.
+Three crates stay in the tree: clockwork's midir fork, and
+`clockwork/external/symphonia-bundle-flac` and
+`clockwork/external/symphonia-format-riff`, each the crates.io 0.6.1 with one
+fix upstream has not released (`CLOCKWORK-CHANGES.md` in each). A maintainer
+who prefers the archive's release of either removes its line from the
+`[patch.crates-io]` table in `clockwork/rust/Cargo.toml`, and loses that fix
+until upstream releases it.
 
 `.github/workflows/debian-unstable.yml` builds this on unstable for each
 release (the commit that sets the version, which is what a maintainer would
