@@ -29,6 +29,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <thread>
 #include <utility>
@@ -136,6 +137,49 @@ private:
     std::atomic<bool> mStop { false };
     std::atomic<uint64_t> mRouted { 0 };
 };
+
+// The way in for the threads that call the front and the engine from outside
+// them: the transport's reader thread, with a command, and the rendering
+// thread, with the file work due (Config::beforeRenderedBlock). Closing it
+// ends those calls while the threads are still running, so the front can go
+// before the transport stops and before the engine does.
+class CallGate {
+public:
+    // Runs `call`, or nothing once the gate is closed. Calls may overlap.
+    template <typename Call>
+    void pass(Call&& call) {
+        if (mClosed.load(std::memory_order_acquire)) return;   // so new calls cannot hold up close()
+        const std::shared_lock<std::shared_mutex> lock(mCalls);
+        if (!mClosed.load(std::memory_order_relaxed)) call();
+    }
+    // No call starts after this, and none is still running when it returns.
+    void close() {
+        mClosed.store(true, std::memory_order_release);
+        const std::unique_lock<std::shared_mutex> lock(mCalls);
+    }
+    bool closed() const { return mClosed.load(std::memory_order_acquire); }
+
+private:
+    std::shared_mutex mCalls;
+    std::atomic<bool> mClosed { false };
+};
+
+// Takes the host down, each part once nothing is left that uses it:
+//   - the segment's server takes no new reader;
+//   - the gate closes: no command, and no file work, reaches the front;
+//   - the pump stops: no reply is offered to the front;
+//   - `closeFront` destroys the front. Its worker finishes the job in hand,
+//     which may send to the engine and answer through the transport, and a
+//     recording writes its last frames from the engine's memory: both are
+//     still there;
+//   - the transport stops: nothing sends through it now (its stop() frees
+//     the server that a send uses);
+//   - the engine shuts down.
+// Every step waits for threads to end, so each is logged before it starts: if
+// the process hangs here, the last line in the log names the step.
+void shutDown(shm_attach::server& segment, CallGate& gate, EgressPump& pump, const std::function<void()>& closeFront,
+              CommandTransports& transports, ClockworkEngine& engine,
+              const std::function<void(const std::string&)>& log);
 
 // Serves the engine's segment at the endpoint. Not fatal when it cannot be:
 // the engine still answers every command, only its observers go blind, and

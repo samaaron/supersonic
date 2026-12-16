@@ -445,6 +445,7 @@ TEST_CASE("the SuperSonic binary: with --exit-when-stdin-closes it runs while it
     CHECK(p.kill(0, 10000) == 0);   // signal 0: only waits for it to end by itself
     CHECK(p.logText().find("stdin closed") != std::string::npos);
     CHECK(p.logText().find("shutting down") != std::string::npos);
+    CHECK(p.logText().find("shutdown: done") != std::string::npos);
     std::filesystem::remove(p.log);
 }
 

@@ -11,13 +11,16 @@
 
 #include "EngineHost.h"
 #include "EngineFixture.h"
+#include "OscFront.h"
 #include "OscTestUtils.h"
 #include "TestSecret.h"
+#include "supersonic_commands.h"
 
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -496,5 +499,108 @@ TEST_CASE("host egress pump: the engine's replies reach the socket through the c
     OscReply r;
     CHECK_FALSE(fx.waitForReply("/b_info", r, 200));
     t.stop();
+}
+#endif
+
+TEST_CASE("host gate: closing it waits for the call in hand, and lets no other start", "[host][gate]") {
+    supersonic_host::CallGate gate;
+    int ran = 0;
+    gate.pass([&] { ++ran; });
+    CHECK(ran == 1);
+
+    // A call that cannot end until close() has begun: close() returns after it.
+    std::promise<void> inHand;
+    std::atomic<bool> ended { false };
+    std::thread caller([&] {
+        gate.pass([&] {
+            inHand.set_value();
+            while (!gate.closed()) std::this_thread::yield();
+            ended = true;
+        });
+    });
+    inHand.get_future().wait();
+    gate.close();
+    CHECK(ended.load());
+    caller.join();
+
+    gate.pass([&] { ++ran; });
+    CHECK(ran == 1);
+}
+
+#ifndef _WIN32
+TEST_CASE("host shutdown: a file command's answer, half sent as the server quits, still reaches its client",
+          "[host][shutdown][rt]") {
+    // The front's worker answers through the transport. Here one answer is
+    // held inside its send until the shutdown gets to the front, so the
+    // order is what decides it, not how fast a thread runs: the transport
+    // and the engine must both still be there.
+    struct HeldAnswer final : IOscTransport {
+        IOscTransport*     inner = nullptr;
+        std::promise<void> inHand, release;
+        bool               delivered = false;   // the worker's, read once it has ended
+        bool deliver(const uint8_t* d, uint32_t n, uint32_t token, uint64_t ntp) override {
+            inHand.set_value();
+            release.get_future().wait();
+            return delivered = inner->deliver(d, n, token, ntp);
+        }
+    };
+
+    const int port = freePort(SOCK_STREAM);
+    Options o = withSecret(parse({ "-u", "0", "--tcp", std::to_string(port), "-B", "127.0.0.1", "--headless" }));
+    o.cfg.hostDrainsEgress = true;
+    o.cfg.manualAudioPump = false;
+    o.cfg.headless = true;
+
+    supersonic_host::CallGate gate;
+    CommandTransports  transports;
+    shm_attach::server segment;
+    FrontedTransport   fronted;
+    HeldAnswer         held;
+    std::unique_ptr<supersonic::Commands> front;
+    std::string err;
+    EngineFixture fx(o.cfg, [&](ClockworkEngine& engine) {
+        held.inner = transports.select(o, nullptr, [&](const uint8_t* d, uint32_t n) {
+            gate.pass([&] {
+                if (front && front->ingress(d, n, /*token*/ 0)) return;
+                engine.ingest(d, n, /*token*/ 0);
+            });
+        }, &err);
+        REQUIRE(held.inner != nullptr);
+        fronted.attach(held.inner, nullptr);
+        engine.setTransport(&fronted);
+    });
+    front = std::make_unique<supersonic::Commands>(fx.engine().newClient(), &held);
+    fronted.attach(held.inner, front.get());
+    supersonic_host::EgressPump pump(fx.engine(), fronted, [](const std::string&) {});
+    pump.start();
+    REQUIRE(transports.start());
+
+    // No such file, so the worker answers /fail itself.
+    const int fd = connectTcp(port);
+    writeFramed(fd, osc_test::message("/d_load", "/no/such/file.scsyndef"));
+    held.inHand.get_future().wait();
+
+    bool engineThere = false;
+    std::vector<std::string> log;
+    std::string closingFront;   // the log's last line while the front closes
+    supersonic_host::shutDown(segment, gate, pump, [&] {
+        closingFront = log.back();
+        held.release.set_value();
+        fronted.detachFront();
+        front.reset();   // joins the worker
+        engineThere = fx.engine().isRunning();
+    }, transports, fx.engine(), [&](const std::string& s) { log.push_back(s); });
+    CHECK(closingFront == "shutdown: finishing the file commands");   // named before it starts
+    CHECK(log.back() == "shutdown: done");
+    CHECK(held.delivered);
+    CHECK(engineThere);
+    CHECK_FALSE(fx.engine().isRunning());
+
+    // Everything the client was sent, up to the server hanging up.
+    bool answered = false;
+    for (auto m = readFramed(fd); !m.empty(); m = readFramed(fd))
+        answered = answered || osc_test::parseAddress(m.data(), static_cast<uint32_t>(m.size())) == "/fail";
+    CHECK(answered);
+    close(fd);
 }
 #endif

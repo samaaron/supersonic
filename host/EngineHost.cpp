@@ -462,6 +462,26 @@ void EgressPump::run() {
     }
 }
 
+// ── Down ─────────────────────────────────────────────────────────────────────
+
+void shutDown(shm_attach::server& segment, CallGate& gate, EgressPump& pump, const std::function<void()>& closeFront,
+              CommandTransports& transports, ClockworkEngine& engine,
+              const std::function<void(const std::string&)>& log) {
+    log("shutdown: stopping the shared-memory server");
+    segment.stop();
+    log("shutdown: letting no more commands in");
+    gate.close();
+    log("shutdown: stopping the egress pump");
+    pump.stop();
+    log("shutdown: finishing the file commands");
+    closeFront();
+    log("shutdown: closing the command transport");
+    transports.stop();
+    log("shutdown: shutting the engine down");
+    engine.shutdown();
+    log("shutdown: done");
+}
+
 // ── The segment ──────────────────────────────────────────────────────────────
 
 bool serveSegment(shm_attach::server& server, ClockworkEngine& engine, const Options& o,

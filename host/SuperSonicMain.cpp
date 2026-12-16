@@ -89,7 +89,8 @@ int main(int argc, char* argv[]) {
     // This process owns the command transport; the engine owns no socket.
     // The transports are declared before the engine so they outlive its
     // teardown; the front after it, so it is torn down first — its thread
-    // feeds the engine.
+    // feeds the engine. Going down, shutDown (EngineHost.h) says the order.
+    CallGate           gate;
     CommandTransports  transports;
     shm_attach::server shmAttach;
     FrontedTransport   fronted;
@@ -103,10 +104,12 @@ int main(int argc, char* argv[]) {
 
     supersonic::Commands* front = nullptr;
     IOscTransport* transport = transports.select(o, engine.peerPlaneSlot(),
-        [&engine, &front](const uint8_t* d, uint32_t n) {
-            // A socket's message carries no token.
-            if (front && front->ingress(d, n, /*token*/ 0)) return;   // a file verb: the front's
-            engine.ingest(d, n, /*token*/ 0);
+        [&gate, &engine, &front](const uint8_t* d, uint32_t n) {
+            gate.pass([&] {
+                // A socket's message carries no token.
+                if (front && front->ingress(d, n, /*token*/ 0)) return;   // a file verb: the front's
+                engine.ingest(d, n, /*token*/ 0);
+            });
         }, &err);
     if (!transport) { log("ERROR: " + err); return 1; }
 
@@ -132,7 +135,7 @@ int main(int argc, char* argv[]) {
     // before /clockwork/render then finishes before that render's first block, on every run. `front` is set below,
     // before the transport starts, so it is set before any client can send /clockwork/render.
     if (o.renderOnRequest)
-        o.cfg.beforeRenderedBlock = [&front] { if (front) front->runPending(); };
+        o.cfg.beforeRenderedBlock = [&gate, &front] { gate.pass([&] { if (front) front->runPending(); }); };
 
 #if CLOCKWORK_HAS_PLUGIN_TRACKS
     // The tracks' lanes, reserved by the engine as it boots: they are laid
@@ -159,6 +162,11 @@ int main(int argc, char* argv[]) {
     fronted.attach(transport, front);
     log(std::string("commands: ") + theFront->describe());
 
+    const auto down = [&] {
+        shutDown(shmAttach, gate, pump, [&] { fronted.detachFront(); front = nullptr; theFront.reset(); },
+                 transports, engine, log);
+    };
+
     // The engine's replies flow from here, before any client is heard: the -D
     // load below waits on them, and nothing goes to a client the transport has
     // not yet met.
@@ -184,10 +192,7 @@ int main(int argc, char* argv[]) {
     // for its guarantees and must not get a deaf server.
     if (!transports.start()) {
         log("ERROR: command transport failed to start (" + transports.description() + ")");
-        pump.stop();
-        fronted.detachFront();
-        front = nullptr;
-        engine.shutdown();
+        down();
         return 1;
     }
     serveSegment(shmAttach, engine, o, log);
@@ -214,13 +219,6 @@ int main(int argc, char* argv[]) {
 #endif
 
     fprintf(stderr, "\n  shutting down...\n");
-    // Every receiving transport stops before the engine frees its rings, and
-    // the front stops being consulted before it goes.
-    shmAttach.stop();
-    transports.stop();
-    pump.stop();
-    fronted.detachFront();
-    front = nullptr;
-    engine.shutdown();
+    down();
     return 0;
 }
