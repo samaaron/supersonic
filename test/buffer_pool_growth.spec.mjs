@@ -181,19 +181,26 @@ test.describe('Buffer pool growth', () => {
           await sonic.loadSample(i, samples[i]);
           loaded.push(samples[i]);
         } catch (e) {
-          errors.push(e.message);
+          errors.push({ code: e.code, needed: e.needed, free: e.free, message: e.message });
         }
       }
 
       await sonic.shutdown();
 
-      return { loadedCount: loaded.length, errorCount: errors.length, hasAllocationError: errors.some(e => e.includes('allocation failed')) };
+      return { loadedCount: loaded.length, errors };
     }, sonicConfig);
 
-    // Some should load, some should fail
+    // Some should load, some should fail: each failure with the reason "full", the bytes the load needed and the
+    // bytes free, and a sentence for a person
     expect(result.loadedCount).toBeGreaterThan(0);
-    expect(result.errorCount).toBeGreaterThan(0);
-    expect(result.hasAllocationError).toBe(true);
+    expect(result.errors.length).toBeGreaterThan(0);
+    for (const e of result.errors) {
+      expect(e.code).toBe('full');
+      expect(e.needed).toBeGreaterThan(0);
+      expect(e.free).toBeGreaterThanOrEqual(0);
+      expect(e.free).toBeLessThan(4 * 1024 * 1024);
+      expect(e.message).not.toBe('');
+    }
   });
 
   test('buffers loaded after growth are queryable with correct metadata', async ({ page, sonicConfig }) => {

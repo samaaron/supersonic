@@ -150,6 +150,46 @@ TEST_CASE("front: a file that cannot be decoded fails to the asker, scsynth-styl
     CHECK(rig.queryFrames(1) == 0);
 }
 
+// A lane with room for one copy of `path`'s frames and not for two.
+ClockworkEngine::Config laneForOne(const std::string& path) {
+    ClockworkAudioInfo info {};
+    info.struct_bytes = sizeof info;
+    REQUIRE(clockwork_audio_probe_file(path.c_str(), &info) == CLOCKWORK_OK);
+    const uint64_t one = info.frames * info.channels * sizeof(float);
+    ClockworkEngine::Config cfg = EngineFixture::defaultConfig();
+    cfg.assetsBytes = static_cast<size_t>((one + one / 2 + 0xFFFF) & ~uint64_t{0xFFFF});
+    return cfg;
+}
+
+TEST_CASE("front: a load the lane has no room for fails with the reason \"full\", the bytes it needs and the bytes free",
+          "[front][load_sample]") {
+    if (!haveSample("loop_amen.flac")) SKIP("sample loop_amen.flac not found");
+    const std::string path = samplePath("loop_amen.flac");
+    Rig rig(laneForOne(path));
+
+    REQUIRE(rig.ingress(allocRead(0, path)));
+    REQUIRE(rig.waitFor("/done", kSpider, "/b_allocRead", nullptr));
+    const uint32_t free = rig.front.laneFreeBytes();
+    const uint32_t held = rig.front.laneBytes() - free;
+
+    REQUIRE(rig.ingress(allocRead(1, path)));
+    OscReply fail;
+    REQUIRE(rig.waitFor("/fail", kSpider, "/b_allocRead", &fail));
+    // /fail ,ssishh "/b_allocRead" why bufnum "full" needed free: scsynth's three, then the reason and the two sums
+    REQUIRE(fail.parsed().argCount() == 6);
+    CHECK_FALSE(fail.parsed().argString(1).empty());
+    CHECK(fail.parsed().argInt(2) == 1);
+    CHECK(fail.parsed().argString(3) == "full");
+    // the same frames again: no less than the file's own, and no more than the lane gave the first copy (which the
+    // pool rounds up)
+    CHECK(fail.parsed().argInt64(4) > static_cast<int64_t>(framesOf(path) * sizeof(float)));
+    CHECK(fail.parsed().argInt64(4) <= held);
+    CHECK(held - fail.parsed().argInt64(4) < 64);
+    CHECK(fail.parsed().argInt64(5) == free);
+    CHECK(rig.front.laneFreeBytes() == free);
+    CHECK(rig.queryFrames(1) == 0);
+}
+
 TEST_CASE("front: start and frame count are honoured, and a load replaces what the buffer held",
           "[front][load_sample]") {
     if (!haveSample("bd_haus.flac")) SKIP("sample bd_haus.flac not found");

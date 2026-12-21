@@ -2155,7 +2155,9 @@ export class SuperSonic {
    * @param source - Sample path/URL, raw bytes, or File/Blob
    * @param startFrame - First frame to read (default: 0)
    * @param numFrames - Number of frames to read (default: 0 = all)
-   * @returns Buffer info including frame count, channels, and sample rate
+   * @returns Buffer info including frame count, channels, and sample rate. Rejects when the frames do not fit
+   *   the sample buffer pool, with an Error carrying `code: 'full'`, `needed` (the bytes the load asks for) and
+   *   `free` (the bytes free in the pool, which can be the larger: the free space is in pieces).
    *
    * @example
    * // Load from URL:

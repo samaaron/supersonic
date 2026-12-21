@@ -234,6 +234,7 @@ private:
     void startWrite(const Job& job);
     void encode(const Job& job);
     bool ensurePools();           // under mMut
+    bool takeRoom(uint32_t need, uint32_t* slot);   // under mMut: `need` bytes of the lane, which grows for them if it can
     bool takePending(Pending::What what, uint32_t token, int32_t bufnum, Pending* out);  // under mMut
     void reply(uint32_t token, const uint8_t* data, uint32_t size);
     // Through the handle; a refusal for want of an instance is said back to
@@ -247,6 +248,10 @@ private:
     const PerformanceMetrics* metrics();
     void sendDone(uint32_t token, const char* cmd, int32_t bufnum);
     void sendFail(uint32_t token, const char* cmd, const std::string& why, int32_t bufnum);
+    // A load refused because its frames do not fit the assets lane: scsynth's /fail, then the reason a client can
+    // test for ("full"), the bytes the load needs and the bytes free, both int64. Free can be the larger: the lane's
+    // free space is in pieces.
+    void sendFull(uint32_t token, const char* cmd, const std::string& why, int32_t bufnum, uint64_t needed, uint64_t free);
     void sendDoneCmd(uint32_t token, const char* cmd);
     void sendFailCmd(uint32_t token, const char* cmd, const std::string& what);
     bool recordVerb(const uint8_t* data, uint32_t size, uint32_t token);   // true: it was one, and answered

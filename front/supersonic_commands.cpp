@@ -30,6 +30,10 @@ namespace {
 
 namespace fs = std::filesystem;
 
+// How much the assets lane grows by when a load does not fit it: the step the web client grows its sample pool by
+// (js/lib/buffer_manager.js, bufferGrowIncrement).
+constexpr uint32_t kLaneStep = 32u << 20;
+
 bool isMessage(const uint8_t* data, uint32_t size, const char* address) {
     const size_t n = std::strlen(address) + 1;   // the NUL too: "/b_allocRead" is not "/b_allocReadChannel"
     return size >= n && std::memcmp(data, address, n) == 0;
@@ -319,6 +323,23 @@ bool Commands::ensurePools() {
     return mPool != nullptr;
 }
 
+// When the pool has no run of free bytes that long, the lane is made larger and the pool is told, where the
+// engine's lane can grow (the sandboxed engine's: clockwork_client_grow_assets). It grows by kLaneStep, so that a run
+// of small loads asks the system for memory once, or by what this load needs when that is more or when the lane has
+// less than a step left to grow. The lane does not move, so what is in it stays where it is. This asks the system
+// for memory: mMut is never taken on the audio thread.
+bool Commands::takeRoom(uint32_t need, uint32_t* slot) {
+    if (clockwork_asset_pool_alloc(mPool, need, slot) == 0) return true;
+    const uint32_t step = std::max(need, kLaneStep);
+    if (clockwork_client_grow_assets(mClient, step) != CLOCKWORK_OK
+        && (step == need || clockwork_client_grow_assets(mClient, need) != CLOCKWORK_OK)) return false;
+    ClockworkRegion lane {};
+    if (clockwork_client_region(mClient, CLOCKWORK_REGION_ASSETS, &lane) != CLOCKWORK_OK
+        || clockwork_asset_pool_extend(mPool, lane.bytes) != 0) return false;
+    mPoolBytes = lane.bytes;
+    return clockwork_asset_pool_alloc(mPool, need, slot) == 0;
+}
+
 bool Commands::takePending(Pending::What what, uint32_t token, int32_t bufnum, Pending* out) {
     for (auto it = mPending.begin(); it != mPending.end(); ++it) {
         if (it->what != what || it->token != token || it->bufnum != bufnum) continue;
@@ -364,9 +385,10 @@ void Commands::loadSample(const Job& job) {
             sendFail(job.token, cmd, "the engine has no assets lane to load into", job.bufnum);
             return;
         }
-        if (slotBytes64 > 0xFFFFFFFFull || clockwork_asset_pool_alloc(mPool, need, &slot) != 0) {
-            sendFail(job.token, cmd, "assets lane full: " + std::to_string(slotBytes64) + " bytes needed, "
-                     + std::to_string(clockwork_asset_pool_free_bytes(mPool)) + " free", job.bufnum);
+        if (slotBytes64 > 0xFFFFFFFFull || !takeRoom(need, &slot)) {
+            const uint64_t free = clockwork_asset_pool_free_bytes(mPool);
+            sendFull(job.token, cmd, "assets lane full: " + std::to_string(slotBytes64) + " bytes needed, "
+                     + std::to_string(free) + " free", job.bufnum, slotBytes64, free);
             return;
         }
         Pending p { alloc ? Pending::Commit : Pending::ReadInto, job.token, job.bufnum, cmd, slot, job.completion, {} };
@@ -616,7 +638,7 @@ Commands::DefSend Commands::commitDefinition(uint32_t token, const std::string& 
             return DefSend::NoRoom;
         }
         if (n == 0 || n > static_cast<size_t>(INT32_MAX)
-            || clockwork_asset_pool_alloc(mPool, static_cast<uint32_t>(n), &slot) != 0) {
+            || !takeRoom(static_cast<uint32_t>(n), &slot)) {
             *why = "assets lane full: " + std::to_string(n) + " bytes needed, "
                  + std::to_string(clockwork_asset_pool_free_bytes(mPool)) + " free";
             return DefSend::NoRoom;
@@ -1083,6 +1105,14 @@ void Commands::sendFail(uint32_t token, const char* cmd, const std::string& why,
     std::vector<char> buf(why.size() + 128);
     osc::OutboundPacketStream p(buf.data(), buf.size());
     p << osc::BeginMessage("/fail") << cmd << why.c_str() << bufnum << osc::EndMessage;
+    reply(token, reinterpret_cast<const uint8_t*>(p.Data()), static_cast<uint32_t>(p.Size()));
+}
+
+void Commands::sendFull(uint32_t token, const char* cmd, const std::string& why, int32_t bufnum, uint64_t needed, uint64_t free) {
+    std::vector<char> buf(why.size() + 160);
+    osc::OutboundPacketStream p(buf.data(), buf.size());
+    p << osc::BeginMessage("/fail") << cmd << why.c_str() << bufnum << "full"
+      << static_cast<osc::int64>(needed) << static_cast<osc::int64>(free) << osc::EndMessage;
     reply(token, reinterpret_cast<const uint8_t*>(p.Data()), static_cast<uint32_t>(p.Size()));
 }
 

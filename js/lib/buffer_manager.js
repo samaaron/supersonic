@@ -477,9 +477,12 @@ export class BufferManager {
     async #mallocWithGrow(sizeBytes) {
         let ptr = this.#bufferPool.malloc(sizeBytes);
         if (ptr === 0 && this.#bufferPool.canGrow()) {
-            if (await this.#bufferPool.grow(sizeBytes)) {
-                ptr = this.#bufferPool.malloc(sizeBytes);
-            }
+            // A browser that will not give the memory says so by throwing (WebAssembly.Memory.grow: a RangeError,
+            // worded by each browser). To a caller that is the same as a pool at its ceiling: no room.
+            let grew = false;
+            try { grew = await this.#bufferPool.grow(sizeBytes); }
+            catch (e) { if (!(e instanceof RangeError)) throw e; }
+            if (grew) ptr = this.#bufferPool.malloc(sizeBytes);
         }
         return ptr;
     }
@@ -494,10 +497,16 @@ export class BufferManager {
             const totalMB = ((stats.total || 0) / (1024 * 1024)).toFixed(2);
             const maxMB = ((this.#bufferPool.maxCapacity || 0) / (1024 * 1024)).toFixed(2);
             const requestedMB = (bytesNeeded / (1024 * 1024)).toFixed(2);
-            throw new Error(
+            // The reason a caller can test for, and the two sums it can act on: what a native client reads from
+            // /fail's "full", needed and free. Free can be the larger: the pool's free space is in pieces.
+            const error = new Error(
                 `Buffer pool allocation failed: requested ${requestedMB}MB, ` +
                 `available ${availableMB}MB of ${totalMB}MB total (max ${maxMB}MB)`
             );
+            error.code = 'full';
+            error.needed = bytesNeeded;
+            error.free = stats.available || 0;
+            throw error;
         }
 
         return ptr;

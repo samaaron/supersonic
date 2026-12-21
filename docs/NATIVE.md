@@ -225,6 +225,13 @@ which refuses them.)
 The replies are scsynth's: `/done` and `/fail` naming the command. A
 completion message runs once the load is in.
 
+A sample that does not fit the memory kept for samples is refused with a longer
+`/fail`: after scsynth's three arguments (the command, the reason in words, the
+buffer number) come the string `full`, the bytes the load needs and the bytes
+free, both `int64`. Free can be the larger, since the free space is in pieces.
+An engine whose sample memory can grow (the sandboxed engine's) grows it first,
+and refuses only when it can grow no further.
+
 ### Stopping
 
 `/quit`, as with scsynth: the server answers `/done /quit` and shuts down. Or
