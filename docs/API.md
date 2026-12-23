@@ -29,7 +29,7 @@ scsynth with low latency inside a web page.
 | [`shutdown()`](#shutdown) | Shut down the engine.                                                                                                                                                         |
 | [`destroy()`](#destroy)   | Destroy the engine completely.                                                                                                                                                |
 | [`recover()`](#recover)   | Smart recovery — tries a quick resume first, falls back to full reload.                                                                                                       |
-| [`suspend()`](#suspend)   | Suspend the AudioContext and stop the drift timer.                                                                                                                            |
+| [`suspend()`](#suspend)   | Suspend the AudioContext.                                                                                                                                                     |
 | [`resume()`](#resume)     | Quick resume.                                                                                                                                                                 |
 | [`reload()`](#reload)     | Full reload — recreates the worklet and WASM, and brings the engine back doing as little as it can.                                                                           |
 | [`reset()`](#reset)       | Shutdown and immediately re-initialise.                                                                                                                                       |
@@ -1346,10 +1346,12 @@ Equivalent to `await sonic.shutdown(); await sonic.init();`
 > **resume**(): `Promise`<`boolean`>
 
 Quick resume. If the AudioContext is already running, only checks that the
-audio thread is alive: nothing is purged, resynced or emitted. Otherwise it
-starts the context, calls [purge](#purge) to drop what queued while it slept,
-restarts the drift timer and, if the audio thread is running, resyncs timing
-and emits `'resumed'`.
+audio thread is alive and emits nothing. Otherwise it starts the context
+and, if the audio thread is running, emits `'resumed'`.
+
+Messages and bundles that came due while the context was suspended are kept,
+and play late. To drop them, and everything else scheduled, call
+[purge](#purge) before `resume()`.
 
 Memory, node tree, and loaded synthdefs are preserved. Does not emit `'setup'`.
 Use when you know the worklet is still running (e.g. tab was briefly backgrounded).
@@ -2649,7 +2651,7 @@ If the engine is not initialised, or not in SAB mode
 
 > **suspend**(): `Promise`<`void`>
 
-Suspend the AudioContext and stop the drift timer.
+Suspend the AudioContext.
 
 The worklet remains loaded but audio processing stops.
 Use [resume](#resume) or [recover](#recover) to restart.

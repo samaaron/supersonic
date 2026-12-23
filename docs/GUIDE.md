@@ -55,7 +55,7 @@ document.addEventListener("visibilitychange", async () => {
 
 ### Resume vs Reload
 
-`resume()` is fast but only works if the worklet is still alive — when the AudioContext is not running, it calls `purge()` to flush stale scheduled messages, resumes the AudioContext, and resyncs timing. If the context is already running it changes nothing and only reports whether the worklet is alive. `reload()` is a full restart. When you don't know which is needed, use `recover()` — or handle it manually:
+`resume()` is fast but only works if the worklet is still alive — when the AudioContext is not running, it starts it again. Messages and bundles that came due while it was suspended play late; to drop them, and everything else scheduled, call `purge()` first. If the context is already running it changes nothing and only reports whether the worklet is alive. `reload()` is a full restart. When you don't know which is needed, use `recover()` — or handle it manually:
 
 ```javascript
 if (await supersonic.resume()) {

@@ -1705,10 +1705,12 @@ export class SuperSonic {
 
   /**
    * Quick resume. If the AudioContext is already running, only checks that the
-   * audio thread is alive: nothing is purged, resynced or emitted. Otherwise it
-   * starts the context, calls {@link purge} to drop what queued while it slept,
-   * restarts the drift timer and, if the audio thread is running, resyncs timing
-   * and emits `'resumed'`.
+   * audio thread is alive and emits nothing. Otherwise it starts the context
+   * and, if the audio thread is running, emits `'resumed'`.
+   *
+   * Messages and bundles that came due while the context was suspended are kept,
+   * and play late. To drop them, and everything else scheduled, call
+   * {@link purge} before `resume()`.
    *
    * Memory, node tree, and loaded synthdefs are preserved. Does not emit `'setup'`.
    * Use when you know the worklet is still running (e.g. tab was briefly backgrounded).
@@ -1719,7 +1721,7 @@ export class SuperSonic {
   resume(): Promise<boolean>;
 
   /**
-   * Suspend the AudioContext and stop the drift timer.
+   * Suspend the AudioContext.
    *
    * The worklet remains loaded but audio processing stops.
    * Use {@link resume} or {@link recover} to restart.
