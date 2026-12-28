@@ -334,6 +334,30 @@ TEST_CASE("UGen ports: local buffer slots no LocalBuf took are freed with the sy
     REQUIRE(localBufferNumber() == before);
 }
 
+// A silent input has no pitch, however loud the audio next to it. The loud
+// unit's wire comes just before the silent one's in memory, so a read that
+// starts a sample early takes in a loud sample every block and hears a pitch.
+TEST_CASE("UGen ports: Pitch hears only its own input", "[ugen_ports]") {
+    EngineFixture fx;
+    // 1024 bins an octave: every period is tried, the block length among them.
+    REQUIRE(loads(fx, graphDef("pitchown", {0.0f, 1.0f, 440.0f, 60.0f, 4000.0f, 100.0f, 1024.0f, 0.01f, 0.5f},
+                               {{"DC", kAudio, {{-1, 1}}, 1},
+                                {"DC", kAudio, {{-1, 0}}, 1},
+                                {"Pitch", kControl,
+                                 {{1, 0}, {-1, 2}, {-1, 3}, {-1, 4}, {-1, 5}, {-1, 6}, {-1, 1}, {-1, 7}, {-1, 8}, {-1, 1}, {-1, 0}},
+                                 2},
+                                {"Out", kControl, {{-1, 0}, {2, 0}, {2, 1}}, 0},
+                                // Keeps both audio wires in use at once, so each has memory of its own.
+                                {"Out", kAudio, {{-1, 0}, {0, 0}, {1, 0}}, 0}})));
+    startNode(fx, "pitchown");
+    fx.pumpBlock(40);   // past the first analysis, at 1600 samples
+    CHECK(guestWorld(fx)->mControlBus[0] == 440.0f);   // still the initial frequency
+    CHECK(guestWorld(fx)->mControlBus[1] == 0.0f);     // and no pitch found
+    fx.send(osc_test::message("/n_free", 2000));
+    fx.pumpBlock(2);
+    stillRunning(fx);
+}
+
 TEST_CASE("UGen ports: every unit type given control-rate inputs plays and frees", "[ugen_ports]") {
     EngineFixture fx;
     REQUIRE(fx.sendAndExpectDone(osc_test::message("/b_alloc", 0, 1024, 1)));

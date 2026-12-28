@@ -1744,7 +1744,8 @@ void Pitch_Dtor(Pitch* unit) { RTFree(unit->mWorld, unit->m_buffer); }
 void Pitch_next_a(Pitch* unit, int inNumSamples) {
     bool foundPeak;
 
-    float* in = ZIN(kPitchIn);
+    // SuperSonic: IN, not ZIN, whose pointer is a sample early for loops that step before they read; this one indexes
+    float* in = IN(kPitchIn);
     uint32 size = unit->m_size;
     uint32 index = unit->m_index;
     int downsamp = unit->m_downsamp;
@@ -1881,10 +1882,13 @@ void Pitch_next_a(Pitch* unit, int inNumSamples) {
                         prevampsum = maxsum;
                         maxsum = nextampsum;
                         period++;
-                        i = period + 1;
                         nextampsum = 0.f;
-                        for (int j = 0; j < maxperiod; ++j) {
-                            nextampsum += bufData[i + j] * bufData[j];
+                        // SuperSonic: at the longest period there is no next one, and its sum would read past the buffer
+                        if (period < maxperiod) {
+                            i = period + 1;
+                            for (int j = 0; j < maxperiod; ++j) {
+                                nextampsum += bufData[i + j] * bufData[j];
+                            }
                         }
                         // printf("slide right %g %g %g   %d\n", prevampsum, maxsum, nextampsum, period);
                     }
@@ -2083,10 +2087,13 @@ void Pitch_next_k(Pitch* unit, int inNumSamples) {
                         prevampsum = maxsum;
                         maxsum = nextampsum;
                         period++;
-                        i = period + 1;
                         nextampsum = 0.f;
-                        for (int j = 0; j < maxperiod; ++j) {
-                            nextampsum += bufData[i + j] * bufData[j];
+                        // SuperSonic: at the longest period there is no next one, and its sum would read past the buffer
+                        if (period < maxperiod) {
+                            i = period + 1;
+                            for (int j = 0; j < maxperiod; ++j) {
+                                nextampsum += bufData[i + j] * bufData[j];
+                            }
                         }
                         // printf("slide right %g %g %g   %d\n", prevampsum, maxsum, nextampsum, period);
                     }
