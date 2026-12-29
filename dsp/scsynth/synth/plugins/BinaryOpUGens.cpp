@@ -3378,7 +3378,7 @@ void rrand_aa(BinaryOpUGen* unit, int inNumSamples) {
     RGET
 
     LOOP1(inNumSamples, float xa = ZXP(a); float xb = ZXP(b);
-          ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb)););
+          ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb)););
 
     RPUT
 }
@@ -3393,12 +3393,12 @@ void rrand_ak(BinaryOpUGen* unit, int inNumSamples) {
 
         if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a);
-              ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb)););
+              ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb)););
     }
     else {
         float slope = CALCSLOPE(next_b, xb);
         LOOP1(inNumSamples, float xa = ZXP(a);
-              ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb));
+              ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb));
               xb += slope;);
         unit->mPrevB = xb;
     }
@@ -3416,12 +3416,12 @@ void rrand_ka(BinaryOpUGen* unit, int inNumSamples) {
 
         if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b);
-              ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb)););
+              ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb)););
     }
     else {
         float slope = CALCSLOPE(next_a, xa);
         LOOP1(inNumSamples, float xb = ZXP(b);
-              ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb));
+              ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb));
               xa += slope;);
         unit->mPrevA = xa;
     }
@@ -3437,7 +3437,7 @@ void rrand_ia(BinaryOpUGen* unit, int inNumSamples) {
     RGET
 
     LOOP1(inNumSamples, float xb = ZXP(b);
-          ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb)););
+          ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb)););
     unit->mPrevA = xa;
 
     RPUT
@@ -3452,7 +3452,7 @@ void rrand_ai(BinaryOpUGen* unit, int inNumSamples) {
     RGET
 
     LOOP1(inNumSamples, float xa = ZXP(a);
-          ZXP(out) = xb > xa ? xa + frand2(s1, s2, s3) * (xb - xa) : (xb + frand2(s1, s2, s3) * (xa - xb)););
+          ZXP(out) = xb > xa ? xa + frand(s1, s2, s3) * (xb - xa) : (xb + frand(s1, s2, s3) * (xa - xb)););
 
     RPUT
 

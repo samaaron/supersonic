@@ -531,6 +531,10 @@ static void Graph_Ctor(World* inWorld, GraphDef* inGraphDef, Graph* graph, sc_ms
         }
     }
 
+    // LocalIn plays a bus touched in this block or the last, and its default otherwise. The first block's counter is 0,
+    // so -1 would be the block before it.
+    constexpr int64 kNeverTouched = -2;
+
     // set up local audio buses
     graph->mLocalAudioBus = nullptr;
     graph->mLocalAudioBusTouched = nullptr;
@@ -549,7 +553,7 @@ static void Graph_Ctor(World* inWorld, GraphDef* inGraphDef, Graph* graph, sc_ms
             std::fill_n(graph->mLocalAudioBus, audioBusSamples, 0.f);
 
             graph->mLocalAudioBusTouched = alloc.alloc<int64>(numLocalAudioBusChannels);
-            std::fill_n(graph->mLocalAudioBusTouched, numLocalAudioBusChannels, -1);
+            std::fill_n(graph->mLocalAudioBusTouched, numLocalAudioBusChannels, kNeverTouched);
 
             // keep a pointer to the actual memory block! See Graph_Dtor().
             graph->mLocalAudioBusMemory = chunk;
@@ -568,7 +572,7 @@ static void Graph_Ctor(World* inWorld, GraphDef* inGraphDef, Graph* graph, sc_ms
         std::fill_n(graph->mLocalControlBus, numLocalControlBusChannels, 0.f);
 
         graph->mLocalControlBusTouched = alloc.alloc<int64>(numLocalControlBusChannels);
-        std::fill_n(graph->mLocalControlBusTouched, numLocalControlBusChannels, -1);
+        std::fill_n(graph->mLocalControlBusTouched, numLocalControlBusChannels, kNeverTouched);
     } else {
         graph->mLocalControlBus = nullptr;
         graph->mLocalControlBusTouched = nullptr;

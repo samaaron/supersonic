@@ -20,6 +20,7 @@
 
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
 
 #include <algorithm> /* for std::min and std::max */
 
@@ -1022,7 +1023,7 @@ void Latch_next_ak(Latch* unit, int inNumSamples) {
 
 void Latch_next_aa(Latch* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* trig = ZIN(1);
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
@@ -1068,9 +1069,9 @@ void Gate_Ctor(Gate* unit) {
         SETCALC(Gate_next_aa);
     } else {
 #ifdef NOVA_SIMD
-        if (BUFLENGTH == 64)
+        if (INRATE(0) == calc_FullRate && BUFLENGTH == 64)
             SETCALC(Gate_next_ak_nova_64);
-        if (sc::is_aligned(BUFLENGTH, 16))
+        if (INRATE(0) == calc_FullRate && sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Gate_next_ak_nova);
         else
 #endif
@@ -1087,7 +1088,7 @@ void Gate_Ctor(Gate* unit) {
 
 void Gate_next_ak(Gate* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* trig = ZIN(1);
     float level = unit->mLevel;
 
@@ -1102,7 +1103,7 @@ void Gate_next_ak(Gate* unit, int inNumSamples) {
 
 void Gate_next_aa(Gate* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* trig = ZIN(1);
     float level = unit->mLevel;
 
@@ -1161,7 +1162,7 @@ void PulseDivider_Ctor(PulseDivider* unit) {
 
 void PulseDivider_next(PulseDivider* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* trig = ZIN(0);
+    BlockInput trig(unit, 0);
     int64 div = sc_float_to_int32(ZIN0(1));
     float prevtrig = unit->m_prevtrig;
     int64 counter = unit->mCounter;
@@ -2023,51 +2024,50 @@ void PeakFollower_Ctor(PeakFollower* unit) {
 
 void PeakFollower_next(PeakFollower* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
-    float decay = ZIN0(1);
+    BlockInput in(unit, 0);
+    float next_decay = ZIN0(1);
+    // a control-rate unit has no block to ramp across
+    float decay = BUFLENGTH == 1 ? next_decay : unit->mDecay;
     float level = unit->mLevel;
 
 
-    if (decay == unit->mDecay) {
+    if (decay == next_decay) {
         LOOP1(
             inNumSamples, float inlevel = std::abs(ZXP(in)); if (inlevel >= level) { level = inlevel; } else {
                 level = inlevel + decay * (level - inlevel);
             } ZXP(out) = level;);
 
     } else {
-        float decay_slope = CALCSLOPE(decay, unit->mDecay);
-        if (decay >= 0.f && unit->mDecay >= 0.f) {
+        float decay_slope = CALCSLOPE(next_decay, decay);
+        if (decay >= 0.f && next_decay >= 0.f) {
             LOOP1(
                 inNumSamples, float inlevel = std::abs(ZXP(in)); if (inlevel >= level) { level = inlevel; } else {
                     level = inlevel + decay * (level - inlevel);
-                    decay += decay_slope;
                 };
-                ZXP(out) = level;);
-        } else if (decay <= 0.f && unit->mDecay <= 0.f) {
+                decay += decay_slope; ZXP(out) = level;);
+        } else if (decay <= 0.f && next_decay <= 0.f) {
             LOOP1(
                 inNumSamples, float inlevel = std::abs(ZXP(in)); if (inlevel >= level) { level = inlevel; } else {
                     level = inlevel + decay * (level + inlevel);
-                    decay += decay_slope;
                 };
-                ZXP(out) = level;);
+                decay += decay_slope; ZXP(out) = level;);
         } else {
             LOOP1(
                 inNumSamples, float inlevel = std::abs(ZXP(in)); if (inlevel >= level) { level = inlevel; } else {
                     level = (1.f - std::abs(decay)) * inlevel + decay * level;
-                    decay += decay_slope;
                 };
-                ZXP(out) = level;);
+                decay += decay_slope; ZXP(out) = level;);
         };
     }
 
     unit->mLevel = level;
-    unit->mDecay = decay;
+    unit->mDecay = next_decay;
 }
 
 
 void PeakFollower_next_ai(PeakFollower* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float decay = ZIN0(1);
     float level = unit->mLevel;
 

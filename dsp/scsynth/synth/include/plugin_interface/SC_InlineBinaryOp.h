@@ -533,24 +533,6 @@ template <typename T> inline T sc_scaleneg(T a, T b) {
 }
 
 /*
- * Scale negative part of input:
- * a*b when a < 0, otherwise a.
- */
-template <> inline float sc_scaleneg<float>(float a, float b) {
-    b = 0.5f * b + 0.5f;
-    return (std::abs(a) - a) * b + a;
-}
-
-/*
- * Scale negative part of input:
- * a*b when a < 0, otherwise a.
- */
-template <> inline double sc_scaleneg<double>(double a, double b) {
-    b = 0.5 * b + 0.5;
-    return (std::abs(a) - a) * b + a;
-}
-
-/*
  * Two quadrant multiply.
  * 0 when b <= 0, a*b when b > 0
  */

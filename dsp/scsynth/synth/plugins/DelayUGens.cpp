@@ -23,6 +23,7 @@
 #endif
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
 #include "SC_LoopPhase.h"
 #include "scsynth_scope.h"   // supersonic_scope_write: a block into a claimed slot
 #include "guest_doors.h"     // supersonic_scope_defence_tripped
@@ -2209,7 +2210,7 @@ namespace {
 template <bool Checked = false> struct DelayN_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask) {
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask) {
         long irdphase = iwrphase - idsamp;
         bufData[iwrphase & mask] = ZXP(in);
         ZXP(out) = bufData[irdphase & mask];
@@ -2217,7 +2218,7 @@ template <bool Checked = false> struct DelayN_helper {
     }
 
     /* the frac argument is unneeded. the compiler should make sure, that it won't be computed */
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         perform(in, out, bufData, iwrphase, idsamp, mask);
     }
@@ -2226,7 +2227,7 @@ template <bool Checked = false> struct DelayN_helper {
 template <> struct DelayN_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask) {
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask) {
         long irdphase = iwrphase - idsamp;
 
         bufData[iwrphase & mask] = ZXP(in);
@@ -2238,14 +2239,14 @@ template <> struct DelayN_helper<true> {
         iwrphase++;
     }
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         perform(in, out, bufData, iwrphase, idsamp, mask);
     }
 };
 
 template <bool initializing>
-static inline void DelayN_delay_loop(float* out, const float* in, long& iwrphase, float dsamp, long mask, float* dlybuf,
+static inline void DelayN_delay_loop(float* out, BlockInput& in, long& iwrphase, float dsamp, long mask, float* dlybuf,
                                      int inNumSamples, int idelaylen) {
     long irdphase = iwrphase - sc_float_to<long>(dsamp);
     float* dlybuf1 = dlybuf - ZOFF;
@@ -2261,19 +2262,19 @@ static inline void DelayN_delay_loop(float* out, const float* in, long& iwrphase
             nsmps = sc_min(remain, nsmps);
             remain -= nsmps;
             if (irdphase < 0) {
-                if ((dlywr - dlyrd) > nsmps) {
+                if (in.isBlock() && (dlywr - dlyrd) > nsmps) {
+                    const float* block = in.take(nsmps);
 #ifdef NOVA_SIMD
                     if ((nsmps & (nova::vec<float>::size - 1)) == 0) {
-                        nova::copyvec_nn_simd(dlywr + ZOFF, in + ZOFF, nsmps);
+                        nova::copyvec_nn_simd(dlywr + ZOFF, block, nsmps);
                         nova::zerovec_na_simd(out + ZOFF, nsmps);
                     } else
 #endif
                     {
-                        ZCopy(nsmps, dlywr, in);
+                        ZCopy(nsmps, dlywr, block - ZOFF);
                         ZClear(nsmps, out);
                     }
                     out += nsmps;
-                    in += nsmps;
                     dlyrd += nsmps;
                     dlywr += nsmps;
                 } else {
@@ -2293,19 +2294,19 @@ static inline void DelayN_delay_loop(float* out, const float* in, long& iwrphase
             nsmps = sc_min(remain, nsmps);
             remain -= nsmps;
 
-            if (std::abs((float)(dlyrd - dlywr)) > nsmps) {
+            if (in.isBlock() && std::abs((float)(dlyrd - dlywr)) > nsmps) {
+                const float* block = in.take(nsmps);
 #ifdef NOVA_SIMD
                 if ((nsmps & 15) == 0) {
-                    nova::copyvec_nn_simd(dlywr + ZOFF, in + ZOFF, nsmps);
+                    nova::copyvec_nn_simd(dlywr + ZOFF, block, nsmps);
                     nova::copyvec_nn_simd(out + ZOFF, dlyrd + ZOFF, nsmps);
                 } else
 #endif
                 {
-                    ZCopy(nsmps, dlywr, in);
+                    ZCopy(nsmps, dlywr, block - ZOFF);
                     ZCopy(nsmps, out, dlyrd);
                 }
                 out += nsmps;
-                in += nsmps;
                 dlyrd += nsmps;
                 dlywr += nsmps;
             } else
@@ -2323,7 +2324,7 @@ static inline void DelayN_delay_loop(float* out, const float* in, long& iwrphase
 template <bool Checked = false> struct DelayL_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         bufData[iwrphase & mask] = ZXP(in);
         long irdphase = iwrphase - idsamp;
@@ -2338,7 +2339,7 @@ template <bool Checked = false> struct DelayL_helper {
 template <> struct DelayL_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         bufData[iwrphase & mask] = ZXP(in);
         long irdphase = iwrphase - idsamp;
@@ -2361,7 +2362,7 @@ template <> struct DelayL_helper<true> {
 template <bool Checked = false> struct DelayC_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         bufData[iwrphase & mask] = ZXP(in);
         long irdphase1 = iwrphase - idsamp;
@@ -2380,7 +2381,7 @@ template <bool Checked = false> struct DelayC_helper {
 template <> struct DelayC_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask) {
         long irdphase1 = iwrphase - idsamp;
         long irdphase2 = irdphase1 - 1;
@@ -2419,7 +2420,7 @@ template <> struct DelayC_helper<true> {
 template <bool Checked = false> struct CombN_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
                                float feedbk) {
         long irdphase = iwrphase - idsamp;
         float value = bufData[irdphase & mask];
@@ -2429,7 +2430,7 @@ template <bool Checked = false> struct CombN_helper {
     }
 
     /* the frac argument is unneeded. the compiler should make sure, that it won't be computed */
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         perform(in, out, bufData, iwrphase, idsamp, mask, feedbk);
     }
@@ -2438,7 +2439,7 @@ template <bool Checked = false> struct CombN_helper {
 template <> struct CombN_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
                                float feedbk) {
         long irdphase = iwrphase - idsamp;
 
@@ -2454,7 +2455,7 @@ template <> struct CombN_helper<true> {
         iwrphase++;
     }
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         perform(in, out, bufData, iwrphase, idsamp, mask, feedbk);
     }
@@ -2463,7 +2464,7 @@ template <> struct CombN_helper<true> {
 template <bool Checked = false> struct CombL_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase = iwrphase - idsamp;
         long irdphaseb = irdphase - 1;
@@ -2479,7 +2480,7 @@ template <bool Checked = false> struct CombL_helper {
 template <> struct CombL_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase = iwrphase - idsamp;
         long irdphaseb = irdphase - 1;
@@ -2507,7 +2508,7 @@ template <> struct CombL_helper<true> {
 template <bool Checked = false> struct CombC_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase1 = iwrphase - idsamp;
         long irdphase2 = irdphase1 - 1;
@@ -2527,7 +2528,7 @@ template <bool Checked = false> struct CombC_helper {
 template <> struct CombC_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase1 = iwrphase - idsamp;
         long irdphase2 = irdphase1 - 1;
@@ -2568,7 +2569,7 @@ template <> struct CombC_helper<true> {
 template <bool Checked = false> struct AllpassN_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
                                float feedbk) {
         long irdphase = iwrphase - idsamp;
         float value = bufData[irdphase & mask];
@@ -2579,7 +2580,7 @@ template <bool Checked = false> struct AllpassN_helper {
     }
 
     /* the frac argument is unneeded. the compiler should make sure, that it won't be computed */
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         perform(in, out, bufData, iwrphase, idsamp, mask, feedbk);
     }
@@ -2588,7 +2589,7 @@ template <bool Checked = false> struct AllpassN_helper {
 template <> struct AllpassN_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, long mask,
                                float feedbk) {
         long irdphase = iwrphase - idsamp;
 
@@ -2605,7 +2606,7 @@ template <> struct AllpassN_helper<true> {
         ++iwrphase;
     }
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         perform(in, out, bufData, iwrphase, idsamp, mask, feedbk);
     }
@@ -2614,7 +2615,7 @@ template <> struct AllpassN_helper<true> {
 template <bool Checked = false> struct AllpassL_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase = iwrphase - idsamp;
         long irdphaseb = irdphase - 1;
@@ -2631,7 +2632,7 @@ template <bool Checked = false> struct AllpassL_helper {
 template <> struct AllpassL_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase = iwrphase - idsamp;
         long irdphaseb = irdphase - 1;
@@ -2661,7 +2662,7 @@ template <> struct AllpassL_helper<true> {
 template <bool Checked = false> struct AllpassC_helper {
     static const bool checked = false;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase1 = iwrphase - idsamp;
         long irdphase2 = irdphase1 - 1;
@@ -2682,7 +2683,7 @@ template <bool Checked = false> struct AllpassC_helper {
 template <> struct AllpassC_helper<true> {
     static const bool checked = true;
 
-    static inline void perform(const float*& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
+    static inline void perform(BlockInput& in, float*& out, float* bufData, long& iwrphase, long idsamp, float frac,
                                long mask, float feedbk) {
         long irdphase1 = iwrphase - idsamp;
         long irdphase2 = irdphase1 - 1;
@@ -2690,8 +2691,9 @@ template <> struct AllpassC_helper<true> {
         long irdphase0 = irdphase1 + 1;
 
         if (irdphase0 < 0) {
-            bufData[iwrphase & mask] = ZXP(in);
-            ZXP(out) = 0.f;
+            float dwr = ZXP(in);
+            bufData[iwrphase & mask] = dwr;
+            ZXP(out) = -feedbk * dwr;
         } else {
             float d0, d1, d2, d3;
             if (irdphase1 < 0) {
@@ -2729,7 +2731,7 @@ template <> struct AllpassC_helper<true> {
 template <typename PerformClass, typename BufDelayX>
 inline void BufDelayX_perform(BufDelayX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
 
     GET_BUF
@@ -2765,7 +2767,7 @@ inline void BufDelayX_perform(BufDelayX* unit, int inNumSamples, UnitCalcFunc re
 template <typename PerformClass, typename BufDelayX>
 inline void BufDelayX_perform_a(BufDelayX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float* delaytime = ZIN(2);
 
     GET_BUF
@@ -2798,7 +2800,7 @@ void BufDelayN_Ctor(BufDelayN* unit) {
 
 void BufDelayN_next(BufDelayN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
 
     GET_BUF
@@ -2824,7 +2826,7 @@ void BufDelayN_next(BufDelayN* unit, int inNumSamples) {
 
 void BufDelayN_next_z(BufDelayN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
 
     GET_BUF
@@ -2921,7 +2923,7 @@ void BufDelayC_next_a_z(BufDelayC* unit, int inNumSamples) { BufDelayC_perform_a
 template <typename PerformClass, typename BufCombX>
 inline void BufFilterX_perform(BufCombX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -2963,7 +2965,7 @@ inline void BufFilterX_perform(BufCombX* unit, int inNumSamples, UnitCalcFunc re
 template <typename PerformClass, typename BufCombX>
 inline void BufFilterX_perform_a(BufCombX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float* delaytime = ZIN(2);
     float decaytime = ZIN0(3);
 
@@ -3000,7 +3002,7 @@ void BufCombN_Ctor(BufCombN* unit) {
 
 void BufCombN_next(BufCombN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3072,7 +3074,7 @@ void BufCombN_next(BufCombN* unit, int inNumSamples) {
 
 void BufCombN_next_z(BufCombN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3234,7 +3236,7 @@ void BufAllpassN_Ctor(BufAllpassN* unit) {
 
 void BufAllpassN_next(BufAllpassN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3308,7 +3310,7 @@ void BufAllpassN_next(BufAllpassN* unit, int inNumSamples) {
 
 void BufAllpassN_next_z(BufAllpassN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3526,7 +3528,7 @@ template <typename Unit> static bool FeedbackDelay_Reset(Unit* unit) {
 template <typename PerformClass, typename DelayX>
 inline void DelayX_perform(DelayX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
 
     float* dlybuf = unit->m_dlybuf;
@@ -3561,7 +3563,7 @@ inline void DelayX_perform(DelayX* unit, int inNumSamples, UnitCalcFunc resetFun
 template <typename PerformClass, typename DelayX>
 inline void DelayX_perform_a(DelayX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* delaytime = ZIN(2);
 
     float* dlybuf = unit->m_dlybuf;
@@ -3586,9 +3588,10 @@ inline void DelayX_perform_a(DelayX* unit, int inNumSamples, UnitCalcFunc resetF
 
 void Delay_next_0(DelayUnit* unit, int inNumSamples) {
     float* out = OUT(0);
-    const float* in = IN(0);
-
-    memcpy(out, in, inNumSamples * sizeof(float));
+    if (INRATE(0) == calc_FullRate)
+        memcpy(out, IN(0), inNumSamples * sizeof(float));
+    else
+        std::fill_n(out, inNumSamples, IN0(0));
 }
 
 void Delay_next_0_nop(DelayUnit* unit, int inNumSamples) {}
@@ -3602,7 +3605,7 @@ static bool DelayUnit_init_0(DelayUnit* unit) {
         if (ZIN(0) == ZOUT(0))
             SETCALC(Delay_next_0_nop);
 #ifdef NOVA_SIMD
-        else if (sc::is_aligned(BUFLENGTH, 16))
+        else if (INRATE(0) == calc_FullRate && sc::is_aligned(BUFLENGTH, 16))
             SETCALC(Delay_next_0_nova);
 #endif
         else
@@ -3646,7 +3649,7 @@ void DelayN_Ctor(DelayN* unit) {
 
 void DelayN_next(DelayN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
 
     float* dlybuf = unit->m_dlybuf;
@@ -3673,7 +3676,7 @@ void DelayN_next(DelayN* unit, int inNumSamples) {
 
 void DelayN_next_z(DelayN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
 
     float* dlybuf = unit->m_dlybuf;
@@ -3783,7 +3786,7 @@ void DelayC_next_a_z(DelayC* unit, int inNumSamples) { DelayC_perform_a<true>(un
 template <typename PerformClass, typename BufCombX>
 inline void FilterX_perform(BufCombX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3825,7 +3828,7 @@ inline void FilterX_perform(BufCombX* unit, int inNumSamples, UnitCalcFunc reset
 template <typename PerformClass, typename CombX>
 inline void FilterX_perform_a(CombX* unit, int inNumSamples, UnitCalcFunc resetFunc) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* delaytime = ZIN(2);
     float decaytime = ZIN0(3);
 
@@ -3863,7 +3866,7 @@ void CombN_Ctor(CombN* unit) {
 
 void CombN_next(CombN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -3936,7 +3939,7 @@ void CombN_next(CombN* unit, int inNumSamples) {
 
 void CombN_next_z(CombN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -4103,7 +4106,7 @@ void AllpassN_Ctor(AllpassN* unit) {
 
 void AllpassN_next(AllpassN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -4177,7 +4180,7 @@ void AllpassN_next(AllpassN* unit, int inNumSamples) {
 
 void AllpassN_next_z(AllpassN* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    const float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float delaytime = ZIN0(2);
     float decaytime = ZIN0(3);
 
@@ -6595,8 +6598,8 @@ static void DelTapWr_first(DelTapWr* unit, int inNumSamples) {
     Clear(bufSamples, bufData);
 #endif
 
+    bufData[phase] = in[0]; // before the output, which can be the same buffer
     out[0] = (float)phase;
-    bufData[phase] = in[0];
     phase++;
     if (phase == bufSamples)
         phase -= bufSamples;
@@ -6617,7 +6620,7 @@ void DelTapWr_Ctor(DelTapWr* unit) {
 template <bool simd> static inline void DelTapWr_perform(DelTapWr* unit, int inNumSamples) {
     float fbufnum = IN0(0);
     uint32 bufnum = sc_float_to<uint32>(fbufnum);
-    const float* in = ZIN(1);
+    BlockInput in(unit, 1);
     float* out = ZOUT(0);
     uint32* phase_out = (uint32*)out;
 
@@ -6628,7 +6631,7 @@ template <bool simd> static inline void DelTapWr_perform(DelTapWr* unit, int inN
 
     LOCK_SNDBUF(buf);
     int buf_remain = (int)(bufSamples - phase);
-    if (inNumSamples < buf_remain) {
+    if (in.isBlock() && inNumSamples < buf_remain) {
         /* fast-path */
 #ifdef NOVA_SIMD
         if (simd)

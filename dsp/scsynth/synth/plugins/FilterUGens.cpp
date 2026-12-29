@@ -20,6 +20,7 @@
 
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
 
 #include <limits>
 
@@ -478,16 +479,17 @@ void Ramp_next(Ramp* unit, int inNumSamples) {
     int counter = unit->m_counter;
     int remain = inNumSamples;
     while (remain) {
-        int nsmps = sc_min(remain, counter);
-        LOOP(nsmps, ZXP(out) = level; level += slope;);
-        in += nsmps;
-        counter -= nsmps;
-        remain -= nsmps;
+        // at the segment's first sample, which can be the next block's
         if (counter <= 0) {
             counter = sc_float_to_int32(period * SAMPLERATE);
             counter = sc_max(1, counter);
             slope = (*in - level) / counter;
         }
+        int nsmps = sc_min(remain, counter);
+        LOOP(nsmps, ZXP(out) = level; level += slope;);
+        in += nsmps;
+        counter -= nsmps;
+        remain -= nsmps;
     }
     unit->m_level = level;
     unit->m_slope = slope;
@@ -819,7 +821,7 @@ void Lag3UD_next(Lag3UD* unit, int inNumSamples) {
         LOOP1(
             inNumSamples, double y0a = ZXP(in); if (y0a > y1a) { y1a = y0a + b1u * (y1a - y0a); } else {
                 y1a = y0a + b1d * (y1a - y0a);
-            } if (y1a > y1b) { y1b = y1a + b1u * (y1b - y1a); } else { y1b = y1a + b1d * (y1b - y1a); } if (y1a > y1b) {
+            } if (y1a > y1b) { y1b = y1a + b1u * (y1b - y1a); } else { y1b = y1a + b1d * (y1b - y1a); } if (y1b > y1c) {
                 y1c = y1b + b1u * (y1c - y1b);
             } else { y1c = y1b + b1d * (y1c - y1b); } ZXP(out) = y1c;);
     } else {
@@ -833,7 +835,7 @@ void Lag3UD_next(Lag3UD* unit, int inNumSamples) {
             inNumSamples, b1u += b1u_slope; b1d += b1d_slope; double y0a = ZXP(in);
             if (y0a > y1a) { y1a = y0a + b1u * (y1a - y0a); } else { y1a = y0a + b1d * (y1a - y0a); } if (y1a > y1b) {
                 y1b = y1a + b1u * (y1b - y1a);
-            } else { y1b = y1a + b1d * (y1b - y1a); } if (y1a > y1b) { y1c = y1b + b1u * (y1c - y1b); } else {
+            } else { y1b = y1a + b1d * (y1b - y1a); } if (y1b > y1c) { y1c = y1b + b1u * (y1c - y1b); } else {
                 y1c = y1b + b1d * (y1c - y1b);
             } ZXP(out) = y1c;);
     }
@@ -873,10 +875,12 @@ void VarLag_next(VarLag* unit, int inNumSamples) {
         unit->m_lagTime = lagTime;
     } else {
         if (lagTime != unit->m_lagTime) {
-            float scaleFactor = lagTime / unit->m_lagTime;
-            counter = sc_float_to_int32(unit->m_counter * scaleFactor);
-            counter = unit->m_counter = sc_max(1, counter);
-            slope = unit->m_slope / scaleFactor;
+            if (counter > 0) { // still on its way: arrived, there is nothing to rescale
+                float scaleFactor = lagTime / unit->m_lagTime;
+                counter = sc_float_to_int32(unit->m_counter * scaleFactor);
+                counter = unit->m_counter = sc_max(1, counter);
+                slope = unit->m_slope / scaleFactor;
+            }
             unit->m_lagTime = lagTime;
         }
     }
@@ -1424,6 +1428,17 @@ void APF_next(APF* unit, int inNumSamples) {
     double x1 = unit->m_x1;
     double x2 = unit->m_x2;
 
+    // The zeros mirror the poles, so every frequency passes at the same level.
+    const auto filter = [&](double b1, double b2) {
+        x0 = ZXP(in);
+        y0 = x2 - b1 * x1 - b2 * x0 + b1 * y1 + b2 * y2;
+        ZXP(out) = y0;
+        y2 = y1;
+        y1 = y0;
+        x2 = x1;
+        x1 = x0;
+    };
+
     if (freq != unit->m_freq || reson != unit->m_reson) {
         double b1 = unit->m_b1;
         double b2 = unit->m_b2;
@@ -1431,28 +1446,17 @@ void APF_next(APF* unit, int inNumSamples) {
         double b2_next = -(reson * reson);
         double b1_slope = (b1_next - b1) * unit->mRate->mFilterSlope;
         double b2_slope = (b2_next - b2) * unit->mRate->mFilterSlope;
-        LOOP(unit->mRate->mFilterLoops, x0 = ZXP(in); ZXP(out) = y0 = x0 + b1 * (y1 - x1) + b2 * (y2 - x2);
-             x2 = ZXP(in); ZXP(out) = y2 = x2 + b1 * (y0 - x0) + b2 * (y2 - x1); x1 = ZXP(in);
-             ZXP(out) = y1 = x1 + b1 * (y2 - x2) + b2 * (y2 - x0);
-
-             b1 += b1_slope; b2 += b2_slope;);
-        LOOP(unit->mRate->mFilterRemain, x0 = ZXP(in); ZXP(out) = y0 = x0 + b1 * (y1 - x1) + b2 * (y2 - x2); y2 = y1;
-             y1 = y0; x2 = x1; x1 = x0;);
+        LOOP(unit->mRate->mFilterLoops, filter(b1, b2); filter(b1, b2); filter(b1, b2); b1 += b1_slope; b2 += b2_slope;);
+        LOOP(unit->mRate->mFilterRemain, filter(b1, b2););
 
         unit->m_freq = freq;
         unit->m_reson = reson;
         unit->m_b1 = b1_next;
         unit->m_b2 = b2_next;
     } else {
-        double b1 = unit->m_b1;
-        double b2 = unit->m_b2;
-        LOOP(unit->mRate->mFilterLoops, float in0 = ZXP(in); float in1 = ZXP(in); float in2 = ZXP(in); x0 = in0;
-             float out0 = y0 = x0 + b1 * (y1 - x1) + b2 * (y2 - x2); x2 = in1;
-             float out1 = y2 = x2 + b1 * (y0 - x0) + b2 * (y2 - x1); x1 = in2;
-             float out2 = y1 = x1 + b1 * (y2 - x2) + b2 * (y2 - x0); ZXP(out) = out0; ZXP(out) = out1;
-             ZXP(out) = out2;);
-        LOOP(unit->mRate->mFilterRemain, x0 = ZXP(in); ZXP(out) = y0 = x0 + b1 * (y1 - x1) + b2 * (y2 - x2); y2 = y1;
-             y1 = y0; x2 = x1; x1 = x0;);
+        const double b1 = unit->m_b1;
+        const double b2 = unit->m_b2;
+        LOOP1(inNumSamples, filter(b1, b2););
     }
     unit->m_y1 = zapgremlins(y1);
     unit->m_y2 = zapgremlins(y2);
@@ -3241,8 +3245,8 @@ void Compander_Ctor(Compander* unit) {
 
 void Compander_next(Compander* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
-    float* control = ZIN(1);
+    BlockInput in(unit, 0);
+    BlockInput control(unit, 1);
     float thresh = ZIN0(2);
     float slope_below = ZIN0(3);
     float slope_above = ZIN0(4);
@@ -3337,7 +3341,7 @@ void Normalizer_Ctor(Normalizer* unit) {
 
 void Normalizer_next(Normalizer* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float amp = ZIN0(1);
 
     long pos = unit->m_pos;
@@ -3426,7 +3430,7 @@ void Limiter_Ctor(Limiter* unit) {
 
 void Limiter_next(Limiter* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float amp = ZIN0(1);
 
     long pos = unit->m_pos;
@@ -3753,7 +3757,7 @@ void Hilbert_Ctor(Hilbert* unit) {
 }
 
 void Hilbert_next(Hilbert* unit, int inNumSamples) {
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* outcos = ZOUT(0);
     float* outsin = ZOUT(1);
     float y1[12];
@@ -3786,6 +3790,13 @@ void FreqShift_Ctor(FreqShift* unit) {
     // calculate coefs based on SampleRate, store in the struct
     //    SETCALC(FreqShift_next_kk);
     unit->m_phase = 0;
+    // set up for the oscil for the modualtion: the starting phase below is worked out from it
+    int tableSizeSin = ft->mSineSize;
+    unit->m_lomask = (tableSizeSin - 1) << 3;
+    unit->m_radtoinc = tableSizeSin * (rtwopi * 65536.);
+    unit->m_cpstoinc = tableSizeSin * SAMPLEDUR * 65536.;
+    unit->m_phasein = IN0(2);
+
     if (INRATE(1) == calc_FullRate) {
         if (INRATE(2) == calc_FullRate)
             SETCALC(FreqShift_next_aa);
@@ -3799,14 +3810,6 @@ void FreqShift_Ctor(FreqShift* unit) {
             unit->m_phase = sc_float_to_int32(unit->m_radtoinc * IN0(2));
         }
     }
-    // set up for the oscil for the modualtion
-
-    int tableSizeSin = ft->mSineSize;
-    unit->m_lomask = (tableSizeSin - 1) << 3;
-    unit->m_radtoinc = tableSizeSin * (rtwopi * 65536.);
-    unit->m_cpstoinc = tableSizeSin * SAMPLEDUR * 65536.;
-    unit->m_phasein = IN0(2);
-
     double gamconst = (15.0 * pi) / SAMPLERATE;
     double gamma01 = gamconst * 0.3609f;
     double gamma02 = gamconst * 2.7412f;
@@ -3838,7 +3841,7 @@ void FreqShift_Ctor(FreqShift* unit) {
 }
 
 void FreqShift_next_kk(FreqShift* unit, int inNumSamples) {
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* out = ZOUT(0);
     float phasein = ZIN0(2);
     float freqin = ZIN0(1);
@@ -3890,7 +3893,7 @@ void FreqShift_next_kk(FreqShift* unit, int inNumSamples) {
 }
 
 void FreqShift_next_aa(FreqShift* unit, int inNumSamples) {
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* out = ZOUT(0);
     float* phasein = ZIN(2);
     float* freqin = ZIN(1);
@@ -3938,7 +3941,7 @@ void FreqShift_next_aa(FreqShift* unit, int inNumSamples) {
 }
 
 void FreqShift_next_ak(FreqShift* unit, int inNumSamples) {
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* out = ZOUT(0);
     float phasein = ZIN0(2);
     float* freqin = ZIN(1);
@@ -3989,7 +3992,7 @@ void FreqShift_next_ak(FreqShift* unit, int inNumSamples) {
 }
 
 void FreqShift_next_ka(FreqShift* unit, int inNumSamples) {
-    float* in = ZIN(0);
+    BlockInput in(unit, 0);
     float* out = ZOUT(0);
     float* phasein = ZIN(2);
     float freqin = ZIN0(1);
@@ -4199,6 +4202,26 @@ static void inline BPerformFilterLoop(const Unit* unit, float* out, const float*
          y2 = y1; y1 = y0;);
 }
 
+// The same with the coefficients' inputs at audio rate: `coefficients(n)` works them out from sample n of those inputs,
+// once for each three samples. It reads them before anything is written there, as `out` can be one of their buffers.
+template <typename Coefficients>
+static void inline BPerformFilterLoop(const Unit* unit, float* out, const float* in, double& y1, double& y2,
+                                      const double& a0, const double& a1, const double& a2, const double& b1,
+                                      const double& b2, Coefficients const& coefficients) {
+    int n = 0;
+    LOOP(unit->mRate->mFilterLoops, coefficients(n); n += 3;
+
+         double in0 = ZXP(in); double in1 = ZXP(in); double in2 = ZXP(in);
+
+         double y0 = in0 + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
+
+         y2 = in1 + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
+
+         y1 = in2 + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
+    LOOP(unit->mRate->mFilterRemain, coefficients(n); ++n; double y0 = ZXP(in) + b1 * y1 + b2 * y2;
+         ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1; y1 = y0;);
+}
+
 struct BLowPass : public Unit {
     double m_y1, m_y2, m_a0, m_a1, m_a2, m_b1, m_b2;
     float m_freq, m_rq;
@@ -4244,12 +4267,11 @@ void BLowPass_Ctor(BLowPass* unit) {
 void BLowPass_next_aa(BLowPass* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rq = ZIN(2);
+    const float* freq = IN(1);
+    const float* rq = IN(2);
 
     double a0, a1, a2, b1, b2, w0, cosw0, i, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrq;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -4260,8 +4282,9 @@ void BLowPass_next_aa(BLowPass* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrq = ZXP(rq);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrq = rq[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rq != nextrq)) {
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
             cosw0 = cos(w0);
@@ -4275,15 +4298,8 @@ void BLowPass_next_aa(BLowPass* unit, int inNumSamples) {
             b2 = (1. - alpha) * -b0rz;
             unit->m_freq = nextfreq;
             unit->m_rq = nextrq;
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = ZXP(freq); unit->m_rq = ZXP(rq););
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -4412,12 +4428,11 @@ void BHiPass_Ctor(BHiPass* unit) {
 void BHiPass_next_aa(BHiPass* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rq = ZIN(2);
+    const float* freq = IN(1);
+    const float* rq = IN(2);
 
     double a0, a1, a2, b1, b2, w0, cosw0, i, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrq;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -4428,8 +4443,9 @@ void BHiPass_next_aa(BHiPass* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrq = ZXP(rq);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrq = rq[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rq != nextrq)) {
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
             cosw0 = cos(w0);
@@ -4443,14 +4459,8 @@ void BHiPass_next_aa(BHiPass* unit, int inNumSamples) {
             b2 = (1. - alpha) * -b0rz;
             unit->m_freq = nextfreq;
             unit->m_rq = nextrq;
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0;);
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -4577,12 +4587,11 @@ void BBandPass_Ctor(BBandPass* unit) {
 void BBandPass_next_aa(BBandPass* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* bw = ZIN(2);
+    const float* freq = IN(1);
+    const float* bw = IN(2);
 
     double a0, a1, a2, b1, b2, w0, sinw0, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextbw;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -4593,8 +4602,9 @@ void BBandPass_next_aa(BBandPass* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextbw = ZXP(bw);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextbw = bw[n];
         if ((unit->m_freq != nextfreq) || (unit->m_bw != nextbw)) {
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
             sinw0 = sin(w0);
@@ -4605,16 +4615,10 @@ void BBandPass_next_aa(BBandPass* unit, int inNumSamples) {
             a2 = -a0;
             b1 = cos(w0) * 2. * b0rz;
             b2 = (1. - alpha) * -b0rz;
-            unit->m_freq = ZXP(freq);
-            unit->m_bw = ZXP(bw);
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = nextfreq; unit->m_bw = nextbw;);
+            unit->m_freq = nextfreq;
+            unit->m_bw = nextbw;
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -4716,12 +4720,11 @@ void BBandStop_Ctor(BBandStop* unit) {
 void BBandStop_next_aa(BBandStop* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* bw = ZIN(2);
+    const float* freq = IN(1);
+    const float* bw = IN(2);
 
     double a0, a1, a2, b1, b2, w0, sinw0, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextbw;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -4732,8 +4735,9 @@ void BBandStop_next_aa(BBandStop* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextbw = ZXP(bw);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextbw = bw[n];
         if ((unit->m_freq != nextfreq) || (unit->m_bw != nextbw)) {
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
             sinw0 = sin(w0);
@@ -4744,16 +4748,10 @@ void BBandStop_next_aa(BBandStop* unit, int inNumSamples) {
             a1 = -b1;
             a2 = b0rz;
             b2 = (1. - alpha) * -b0rz;
-            unit->m_freq = ZXP(freq);
-            unit->m_bw = ZXP(bw);
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = nextfreq; unit->m_bw = nextbw;);
+            unit->m_freq = nextfreq;
+            unit->m_bw = nextbw;
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -4856,13 +4854,12 @@ void BPeakEQ_Ctor(BPeakEQ* unit) {
 void BPeakEQ_next_aaa(BPeakEQ* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rq = ZIN(2);
-    float* db = ZIN(3);
+    const float* freq = IN(1);
+    const float* rq = IN(2);
+    const float* db = IN(3);
 
     double a0, a1, a2, b1, b2, a, w0, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrq, nextdb;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -4874,8 +4871,10 @@ void BPeakEQ_next_aaa(BPeakEQ* unit, int inNumSamples) {
     b2 = unit->m_b2;
 
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrq = ZXP(rq); nextdb = ZXP(db);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrq = rq[n];
+        const float nextdb = db[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rq != nextrq) || (unit->m_db != nextdb)) {
             a = pow(10., (double)nextdb * 0.025);
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
@@ -4889,14 +4888,8 @@ void BPeakEQ_next_aaa(BPeakEQ* unit, int inNumSamples) {
             unit->m_freq = nextfreq;
             unit->m_rq = nextrq;
             unit->m_db = nextdb;
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = ZXP(freq); unit->m_rq = ZXP(rq); unit->m_db = ZXP(db););
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -5004,12 +4997,11 @@ void BAllPass_Ctor(BAllPass* unit) {
 void BAllPass_next_aa(BAllPass* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rq = ZIN(2);
+    const float* freq = IN(1);
+    const float* rq = IN(2);
 
     double a0, a1, a2, b1, b2, w0, alpha, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrq;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -5020,8 +5012,9 @@ void BAllPass_next_aa(BAllPass* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrq = ZXP(rq);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrq = rq[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rq != nextrq)) {
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
             alpha = sin(w0) * (double)nextrq * 0.5;
@@ -5033,14 +5026,8 @@ void BAllPass_next_aa(BAllPass* unit, int inNumSamples) {
             b2 = -a0;
             unit->m_freq = nextfreq;
             unit->m_rq = nextrq;
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = ZXP(freq); unit->m_rq = ZXP(rq););
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -5150,13 +5137,12 @@ void BLowShelf_Ctor(BLowShelf* unit) {
 void BLowShelf_next_aaa(BLowShelf* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rs = ZIN(2);
-    float* db = ZIN(3);
+    const float* freq = IN(1);
+    const float* rs = IN(2);
+    const float* db = IN(3);
 
     double a0, a1, a2, b1, b2, a, w0, cosw0, sinw0, alpha, i, j, k, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrs, nextdb;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -5167,8 +5153,10 @@ void BLowShelf_next_aaa(BLowShelf* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrs = ZXP(rs); nextdb = ZXP(db);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrs = rs[n];
+        const float nextdb = db[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rs != nextrs) || (unit->m_db != nextdb)) {
             a = pow(10., (double)nextdb * 0.025);
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
@@ -5187,14 +5175,8 @@ void BLowShelf_next_aaa(BLowShelf* unit, int inNumSamples) {
             unit->m_freq = nextfreq;
             unit->m_rs = nextrs;
             unit->m_db = nextdb;
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = ZXP(freq); unit->m_rs = ZXP(rs); unit->m_db = ZXP(db););
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;
@@ -5311,13 +5293,12 @@ void BHiShelf_Ctor(BHiShelf* unit) {
 void BHiShelf_next_aaa(BHiShelf* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float* freq = ZIN(1);
-    float* rs = ZIN(2);
-    float* db = ZIN(3);
+    const float* freq = IN(1);
+    const float* rs = IN(2);
+    const float* db = IN(3);
 
     double a0, a1, a2, b1, b2, a, w0, cosw0, sinw0, alpha, i, j, k, b0rz;
-    double y0, y1, y2;
-    float nextfreq, nextrs, nextdb;
+    double y1, y2;
 
     y1 = unit->m_y1;
     y2 = unit->m_y2;
@@ -5328,8 +5309,10 @@ void BHiShelf_next_aaa(BHiShelf* unit, int inNumSamples) {
     b1 = unit->m_b1;
     b2 = unit->m_b2;
 
-    LOOP(
-        unit->mRate->mFilterLoops, nextfreq = ZXP(freq); nextrs = ZXP(rs); nextdb = ZXP(db);
+    BPerformFilterLoop(unit, out, in, y1, y2, a0, a1, a2, b1, b2, [&](int n) {
+        const float nextfreq = freq[n];
+        const float nextrs = rs[n];
+        const float nextdb = db[n];
         if ((unit->m_freq != nextfreq) || (unit->m_rs != nextrs) || (unit->m_db != nextdb)) {
             a = pow(10., (double)nextdb * 0.025);
             w0 = twopi * (double)nextfreq * SAMPLEDUR;
@@ -5345,17 +5328,11 @@ void BHiShelf_next_aaa(BHiShelf* unit, int inNumSamples) {
             a2 = a * ((a + 1.) + j - k) * b0rz;
             b1 = -2. * ((a - 1.) - i) * b0rz;
             b2 = ((a + 1.) - j - k) * -b0rz;
-            unit->m_freq = ZXP(freq);
-            unit->m_rs = ZXP(rs);
-            unit->m_db = ZXP(db);
-        } y0 = ZXP(in) + b1 * y1 + b2 * y2;
-        ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2;
-
-        y2 = ZXP(in) + b1 * y0 + b2 * y1; ZXP(out) = a0 * y2 + a1 * y0 + a2 * y1;
-
-        y1 = ZXP(in) + b1 * y2 + b2 * y0; ZXP(out) = a0 * y1 + a1 * y2 + a2 * y0;);
-    LOOP(unit->mRate->mFilterRemain, y0 = ZXP(in) + b1 * y1 + b2 * y2; ZXP(out) = a0 * y0 + a1 * y1 + a2 * y2; y2 = y1;
-         y1 = y0; unit->m_freq = ZXP(freq); unit->m_rs = ZXP(rs); unit->m_db = ZXP(db););
+            unit->m_freq = nextfreq;
+            unit->m_rs = nextrs;
+            unit->m_db = nextdb;
+        }
+    });
 
     unit->m_a0 = a0;
     unit->m_a1 = a1;

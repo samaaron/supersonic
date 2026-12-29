@@ -23,6 +23,7 @@
 
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
 
 static const InterfaceTable* const ft = &gInterfaceTable;   // SuperSonic (plural guest): the one constant table
 
@@ -78,7 +79,7 @@ void Spring_next(Spring* unit, int inNumSamples) {
     float pos = unit->m_pos;
     float vel = unit->m_vel;
     float* out = ZOUT(0); // out force
-    float* in = ZIN(0); // in force
+    BlockInput in(unit, 0); // in force
     float spring = ZIN0(1); // spring constant
     float damping = 1.f - ZIN0(2); // damping
     float c = SAMPLEDUR;
@@ -104,7 +105,7 @@ void Ball_Ctor(Ball* unit) {
 
 void Ball_next(Ball* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0); // floor position
+    BlockInput in(unit, 0); // floor position
     float g_in = ZIN0(1); // gravity
     float damping = 1 - ZIN0(2); // damping
     float k = ZIN0(3); // friction
@@ -161,7 +162,7 @@ void TBall_Ctor(TBall* unit) {
 
 void TBall_next(TBall* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float* in = ZIN(0); // floor position
+    BlockInput in(unit, 0); // floor position
     float g_in = ZIN0(1); // gravity
     float damping = 1 - ZIN0(2); // damping
     float k = ZIN0(3); // friction

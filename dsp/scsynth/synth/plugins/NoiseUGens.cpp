@@ -20,6 +20,9 @@
 
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
+
+#include <cstring>
 
 static const InterfaceTable* const ft = &gInterfaceTable;   // SuperSonic (plural guest): the one constant table
 
@@ -465,7 +468,7 @@ void TRand_next_k(TRand* unit, int inNumSamples) {
 void TRand_next_a(TRand* unit, int inNumSamples) {
     float lo = ZIN0(0);
     float hi = ZIN0(1);
-    float* trig = ZIN(2);
+    BlockInput trig(unit, 2);
     float* out = ZOUT(0);
     float prev = unit->m_trig;
     float outval = unit->m_value;
@@ -484,9 +487,9 @@ void TRand_next_a(TRand* unit, int inNumSamples) {
 }
 
 void TRand_next_aa(TRand* unit, int inNumSamples) {
-    float* lo = ZIN(0);
-    float* hi = ZIN(1);
-    float* trig = ZIN(2);
+    BlockInput lo(unit, 0);
+    BlockInput hi(unit, 1);
+    BlockInput trig(unit, 2);
     float* out = ZOUT(0);
     float prev = unit->m_trig;
     float outval = unit->m_value;
@@ -511,7 +514,7 @@ void TRand_Ctor(TRand* unit) {
     RGen& rgen = *unit->mParent->mRGen;
     ZOUT0(0) = unit->m_value = rgen.frand() * range + lo;
     if (unit->mCalcRate == calc_FullRate) {
-        if (INRATE(0) == calc_FullRate) {
+        if (INRATE(0) == calc_FullRate || INRATE(1) == calc_FullRate) {
             SETCALC(TRand_next_aa);
         } else {
             SETCALC(TRand_next_a);
@@ -542,7 +545,7 @@ void TExpRand_next_k(TExpRand* unit, int inNumSamples) {
 void TExpRand_next_a(TExpRand* unit, int inNumSamples) {
     float lo = ZIN0(0);
     float hi = ZIN0(1);
-    float* trig = ZIN(2);
+    BlockInput trig(unit, 2);
     float* out = ZOUT(0);
     float prev = unit->m_trig;
     float outval = unit->m_value;
@@ -553,16 +556,17 @@ void TExpRand_next_a(TExpRand* unit, int inNumSamples) {
             float ratio = hi / lo;
             RGen& rgen = *unit->mParent->mRGen;
             ZXP(out) = outval = pow(ratio, rgen.frand()) * lo;
-        } else { ZXP(out) = outval; })
+        } else { ZXP(out) = outval; };
+        prev = next;)
 
     unit->m_trig = next;
     unit->m_value = outval;
 }
 
 void TExpRand_next_aa(TExpRand* unit, int inNumSamples) {
-    float* lo = ZIN(0);
-    float* hi = ZIN(1);
-    float* trig = ZIN(2);
+    BlockInput lo(unit, 0);
+    BlockInput hi(unit, 1);
+    BlockInput trig(unit, 2);
     float* out = ZOUT(0);
     float prev = unit->m_trig;
     float outval = unit->m_value;
@@ -573,7 +577,8 @@ void TExpRand_next_aa(TExpRand* unit, int inNumSamples) {
             float ratio = hival / loval;
             RGen& rgen = *unit->mParent->mRGen;
             ZXP(out) = outval = pow(ratio, rgen.frand()) * loval;
-        } else { ZXP(out) = outval; })
+        } else { ZXP(out) = outval; };
+        prev = next;)
 
     unit->m_trig = next;
     unit->m_value = outval;
@@ -587,7 +592,7 @@ void TExpRand_Ctor(TExpRand* unit) {
 
     ZOUT0(0) = unit->m_value = pow(ratio, rgen.frand()) * lo;
     if (unit->mCalcRate == calc_FullRate) {
-        if (INRATE(0) == calc_FullRate) {
+        if (INRATE(0) == calc_FullRate || INRATE(1) == calc_FullRate) {
             SETCALC(TExpRand_next_aa);
         } else {
             SETCALC(TExpRand_next_a);
@@ -628,7 +633,7 @@ void TIRand_next_k(TIRand* unit, int inNumSamples) {
 void TIRand_next_a(TIRand* unit, int inNumSamples) {
     int lo = sc_float_to_int32(ZIN0(0));
     int hi = sc_float_to_int32(ZIN0(1));
-    float* trig = ZIN(2);
+    BlockInput trig(unit, 2);
     float* out = ZOUT(0);
     float prev = unit->m_trig;
     float outval = unit->m_value;
@@ -639,16 +644,17 @@ void TIRand_next_a(TIRand* unit, int inNumSamples) {
             int range = hi - lo + 1;
             RGen& rgen = *unit->mParent->mRGen;
             ZXP(out) = outval = (float)(rgen.irand(range) + lo);
-        } else { ZXP(out) = outval; })
+        } else { ZXP(out) = outval; };
+        prev = next;)
 
     unit->m_trig = next;
     unit->m_value = outval;
 }
 
 void TIRand_next_aa(TIRand* unit, int inNumSamples) {
-    float* lo = ZIN(0);
-    float* hi = ZIN(1);
-    float* trig = ZIN(2);
+    BlockInput lo(unit, 0);
+    BlockInput hi(unit, 1);
+    BlockInput trig(unit, 2);
     float prev = unit->m_trig;
     float* out = ZOUT(0);
     float outval = unit->m_value;
@@ -660,7 +666,8 @@ void TIRand_next_aa(TIRand* unit, int inNumSamples) {
             int range = hival - loval + 1;
             RGen& rgen = *unit->mParent->mRGen;
             ZXP(out) = outval = (float)(rgen.irand(range) + loval);
-        } else { ZXP(out) = outval; })
+        } else { ZXP(out) = outval; };
+        prev = next;)
 
     unit->m_trig = next;
     unit->m_value = outval;
@@ -674,7 +681,7 @@ void TIRand_Ctor(TIRand* unit) {
     RGen& rgen = *unit->mParent->mRGen;
     ZOUT0(0) = unit->m_value = (float)(rgen.irand(range) + lo);
     if (unit->mCalcRate == calc_FullRate) {
-        if (INRATE(0) == calc_FullRate) {
+        if (INRATE(0) == calc_FullRate || INRATE(1) == calc_FullRate) {
             SETCALC(TIRand_next_aa);
         } else {
             SETCALC(TIRand_next_a);
@@ -713,7 +720,7 @@ void CoinGate_next_k(CoinGate* unit, int inNumSamples) {
 }
 
 void CoinGate_next(CoinGate* unit, int inNumSamples) {
-    float* trig = ZIN(1);
+    BlockInput trig(unit, 1);
     float* out = ZOUT(0);
     float prevtrig = unit->m_trig;
     float probability = ZIN0(0);
@@ -818,7 +825,8 @@ void LinRand_Ctor(LinRand* unit) {
 void NRand_Ctor(NRand* unit) {
     float lo = ZIN0(0);
     float hi = ZIN0(1);
-    int n = sc_float_to_int32(ZIN0(2));
+    // At least one draw, or the mean is 0/0; and no more than the audio thread can make in a block.
+    int n = sc_clip(sc_float_to_int32(ZIN0(2)), 1, 65536);
 
     float range = hi - lo;
     RGen& rgen = *unit->mParent->mRGen;
@@ -863,11 +871,12 @@ void Hasher_Ctor(Hasher* unit) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void MantissaMask_next(MantissaMask* unit, int inNumSamples) {
-    int32* in = (int32*)ZIN(0);
+    BlockInput in(unit, 0);
     int32 bits = sc_clip(sc_float_to_int32(ZIN0(1)), 0, 23);
-    int32* out = (int32*)ZOUT(0);
+    float* out = ZOUT(0);
     int32 mask = -1 << (23 - bits);
-    LOOP1(inNumSamples, ZXP(out) = mask & ZXP(in););
+    LOOP1(inNumSamples, float value = ZXP(in); int32 word; std::memcpy(&word, &value, sizeof(word)); word &= mask;
+          std::memcpy(&value, &word, sizeof(word)); ZXP(out) = value;);
 }
 
 void MantissaMask_Ctor(MantissaMask* unit) {

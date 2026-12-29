@@ -123,6 +123,7 @@ add_executable(SuperSonicNativeTests
     test_ugen_controls.cpp
     test_ugen_counts.cpp
     test_ugen_ports.cpp
+    test_ugen_correctness.cpp
     test_local_buffers_buses.cpp
     test_inline_binary_ops.cpp
     test_sequenced_refusals.cpp

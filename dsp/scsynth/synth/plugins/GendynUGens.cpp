@@ -200,6 +200,24 @@ static float Gendyn_distribution(int which, float a, float f) {
 }
 
 
+static float Gendyn_mirroring(float lower, float upper, float in) {
+    if (in > upper || in < lower) {
+        // Folded at each bound as often as it takes: a triangle, up from lower and back over twice the range.
+        const float range = upper - lower;
+        const float along = fmod(fabs(in - lower), 2.0f * range);
+        in = lower + (along < range ? along : 2.0f * range - along);
+    }
+
+    return in;
+}
+
+// The phase past the end of a segment. A segment can be shorter than a sample: those passed over whole are dropped, so
+// the phase is always inside the segment that starts here and a block's work does not grow with the speed.
+static double Gendyn_restart(double phase) {
+    const double past = phase - floor(phase);
+    return past < 1.0 ? past : 0.0; // an infinite phase leaves no number
+}
+
 void Gendy1_next_k(Gendy1* unit, int inNumSamples) {
     float* out = ZOUT(0);
 
@@ -230,7 +248,7 @@ void Gendy1_next_k(Gendy1* unit, int inNumSamples) {
         inNumSamples, float z;
 
         if (phase >= 1.0) {
-            phase -= 1.0;
+            phase = Gendyn_restart(phase);
 
             int index = unit->mIndex;
             int num = sc_float_to_int32(ZIN0(9)); //(unit->mMemorySize);((sc_float_to_int32(ZIN0(9)))%(unit->mMemorySize))+1;
@@ -247,37 +265,14 @@ void Gendy1_next_k(Gendy1* unit, int inNumSamples) {
             // first term was amp before, now must check new memory slot
             nextamp = (unit->mMemoryAmp[index]) + (scaleamp * Gendyn_distribution(whichamp, aamp, rgen.frand()));
 
-            // mirroring for bounds- safe version
-            if (nextamp > 1.0f || nextamp < -1.0f) {
-                // printf("mirroring nextamp %f ", nextamp);
-
-                // to force mirroring to be sensible
-                if (nextamp < 0.0f)
-                    nextamp = nextamp + 4.f;
-
-                nextamp = fmod(nextamp, 4.f);
-                // printf("fmod  %f ", nextamp);
-
-                if (nextamp > 1.0f && nextamp < 3.f)
-                    nextamp = 2.f - nextamp;
-
-                else if (nextamp > 1.0f)
-                    nextamp = nextamp - 4.f;
-
-                // printf("mirrorednextamp %f \n", nextamp);
-            };
+            nextamp = Gendyn_mirroring(-1.0f, 1.0f, nextamp);
 
             unit->mMemoryAmp[index] = nextamp;
 
             // Gendy dist gives value [-1,1]
             rate = (unit->mMemoryDur[index]) + (scaledur * Gendyn_distribution(whichdur, adur, rgen.frand()));
 
-            if (rate > 1.0f || rate < 0.0f) {
-                if (rate < 0.0)
-                    rate = rate + 2.f;
-                rate = fmod(rate, 2.0f);
-                rate = 2.f - rate;
-            }
+            rate = Gendyn_mirroring(0.0f, 1.0f, rate);
 
             unit->mMemoryDur[index] = rate;
 
@@ -348,24 +343,6 @@ void Gendy2_Dtor(Gendy2* unit) {
     RTFree(unit->mWorld, unit->mMemoryDurStep);
 }
 
-static float Gendyn_mirroring(float lower, float upper, float in) {
-    // mirroring for bounds- safe version
-    if (in > upper || in < lower) {
-        float range = (upper - lower);
-
-        if (in < lower)
-            in = (2.0f * upper - lower) - in;
-
-        in = fmod(in - upper, 2.0f * range);
-
-        if (in < range)
-            in = upper - in;
-        else
-            in = in - (range);
-    }
-
-    return in;
-}
 
 void Gendy2_next_k(Gendy2* unit, int inNumSamples) {
     float* out = ZOUT(0);
@@ -396,7 +373,7 @@ void Gendy2_next_k(Gendy2* unit, int inNumSamples) {
         inNumSamples, float z;
 
         if (phase >= 1.0) {
-            phase -= 1.0;
+            phase = Gendyn_restart(phase);
 
             int index = unit->mIndex;
             int num = sc_float_to_int32(ZIN0(9)); //(unit->mMemorySize);((sc_float_to_int32(ZIN0(9)))%(unit->mMemorySize))+1;
@@ -487,8 +464,8 @@ void Gendy3_Ctor(Gendy3* unit) {
     unit->mMemoryAmp = (float*)RTAlloc(unit->mWorld, unit->mMemorySize * sizeof(float));
     unit->mMemoryDur = (float*)RTAlloc(unit->mWorld, unit->mMemorySize * sizeof(float));
 
-    // one more in amp list for guard (wrap) element
-    unit->mAmpList = (float*)RTAlloc(unit->mWorld, (unit->mMemorySize + 1) * sizeof(float));
+    // two more in amp list, one in phase list, for the guard region
+    unit->mAmpList = (float*)RTAlloc(unit->mWorld, (unit->mMemorySize + 2) * sizeof(float));
     unit->mPhaseList = (double*)RTAlloc(unit->mWorld, (unit->mMemorySize + 1) * sizeof(double));
     ClearUnitIfMemFailed(unit->mMemoryAmp && unit->mMemoryDur && unit->mAmpList && unit->mPhaseList);
 
@@ -547,7 +524,7 @@ void Gendy3_next_k(Gendy3* unit, int inNumSamples) {
         float z;
 
         if (phase >= 1.) { // calculate all targets for new period
-            phase -= 1.;
+            phase = Gendyn_restart(phase);
 
             int num = sc_float_to_int32(ZIN0(8));
             if ((num > (unit->mMemorySize)) || (num < 1))
@@ -594,7 +571,7 @@ void Gendy3_next_k(Gendy3* unit, int inNumSamples) {
             }
 
             // add a zero on the end at active
-            amplist[active] = 0.0f; // guard element
+            amplist[active] = amplist[active + 1] = 0.0f; // guard elements: a region's start and its end
             phaselist[active] = 2.0; // safety element
 
             // lastphase=0.0;
@@ -610,7 +587,7 @@ void Gendy3_next_k(Gendy3* unit, int inNumSamples) {
             index = -1;
         }
 
-        if (phase >= nextphase) { // are we into a new region?
+        while (phase >= nextphase) { // into a new region, or past several shorter than a sample
             // new code for indexing
             ++index; //=index+1; //%num;
 

@@ -328,7 +328,7 @@ void Balance2_next_ak_nova(Balance2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -361,7 +361,7 @@ void Balance2_next_ak_nova_64(Balance2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -482,7 +482,7 @@ void XFade2_next_ak_nova(XFade2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -510,7 +510,7 @@ void XFade2_next_ak_nova_64(XFade2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -713,7 +713,7 @@ void Pan2_next_ak_nova(Pan2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -740,7 +740,7 @@ void Pan2_next_ak_nova_64(Pan2* unit, int inNumSamples) {
     float rightamp = unit->m_rightamp;
 
     if (pos != unit->m_pos || unit->m_level != level) {
-        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        int32 ipos = sc_float_to_int32(1024.f * pos + 1024.f + 0.5f);
         ipos = sc_clip(ipos, 0, 2048);
 
         float nextleftamp = level * ft->mSine[2048 - ipos];
@@ -1098,7 +1098,7 @@ FLATTEN void PanB2_next_nova(PanB2* unit, int inNumSamples) {
         unit->m_azimuth = azimuth;
         unit->m_level = level;
 
-        long isinpos = kSineMask & (long)(azimuth * (float)(kSineSize >> 1));
+        long isinpos = kSineMask & sc_float_to<long>(azimuth * (float)(kSineSize >> 1));
         float sina = -ft->mSine[isinpos];
 
         long icospos = kSineMask & (isinpos + (kSineSize >> 2));
@@ -1265,6 +1265,14 @@ void calcPos(float pos, int numOutputs, float width, float orientation)
 void PanAz_next_ak_nova(PanAz* unit, int inNumSamples);
 #endif
 
+// A channel's level, from the position's distance past it in widths. The
+// distance is wrapped to [0, range), but in floats: a large one can come out
+// below 0 or far past the range, and the table holds only 0 to 1.
+static inline float PanAz_chanamp(float chanpos, float range, float rrange, float level) {
+    chanpos = chanpos - range * sc_floor(rrange * chanpos);
+    return chanpos >= 0.f && chanpos < 1.f ? level * ft->mSine[static_cast<int32>(4096.f * chanpos)] : 0.f;
+}
+
 void PanAz_Ctor(PanAz* unit) {
     unit->m_chanamp = nullptr;
     if (INRATE(1) == calc_FullRate) {
@@ -1317,12 +1325,7 @@ void PanAz_next_ak(PanAz* unit, int inNumSamples) {
         float nextchanamp;
         float chanpos = pos - i;
         chanpos *= rwidth;
-        chanpos = chanpos - range * sc_floor(rrange * chanpos);
-        if (chanpos >= 1.f) {
-            nextchanamp = 0.f;
-        } else {
-            nextchanamp = level * ft->mSine[sc_float_to<long>(4096.f * chanpos)];
-        }
+        nextchanamp = PanAz_chanamp(chanpos, range, rrange, level);
         float chanamp = unit->m_chanamp[i];
 
         if (nextchanamp == chanamp) {
@@ -1363,12 +1366,7 @@ FLATTEN void PanAz_next_ak_nova(PanAz* unit, int inNumSamples) {
         float nextchanamp;
         float chanpos = pos - i;
         chanpos *= rwidth;
-        chanpos = chanpos - range * sc_floor(rrange * chanpos);
-        if (chanpos >= 1.f) {
-            nextchanamp = 0.f;
-        } else {
-            nextchanamp = level * ft->mSine[(long)(4096.f * chanpos)];
-        }
+        nextchanamp = PanAz_chanamp(chanpos, range, rrange, level);
 
         float* out = OUT(i);
         if (nextchanamp == chanamp) {
@@ -1413,10 +1411,7 @@ void PanAz_next_aa(PanAz* unit, int inNumSamples) {
 
         LOOP1(
             inNumSamples, float chanpos = ((ZXP(thePos) * alignedPosFac + alignedPosConst) - i) * rwidth;
-            chanpos = chanpos - range * sc_floor(rrange * chanpos);
-
-            float chanamp;
-            if (chanpos >= 1.f) { chanamp = 0.f; } else { chanamp = level * ft->mSine[sc_float_to<long>(4096.f * chanpos)]; }
+            float chanamp = PanAz_chanamp(chanpos, range, rrange, level);
 
             ZXP(out) = ZXP(in) * chanamp;
 

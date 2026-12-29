@@ -19,6 +19,7 @@
 */
 
 #include "SC_PlugIn.h"
+#include "SC_BlockInput.h"
 #include "function_attributes.h"
 #include <limits>
 #include <string.h>
@@ -514,7 +515,8 @@ void Select_next_a(Select* unit, int inNumSamples) {
 
 static int32 TWindex_chooseNewIndex(TWindex* unit) {
     int maxindex = unit->mNumInputs;
-    int32 index = maxindex;
+    // The last weight's, when the weights do not add up to the number drawn.
+    int32 index = sc_max(0, maxindex - 3);
     float normalize = ZIN0(1);
     float maxSum = unit->m_maxSum;
 
@@ -2148,8 +2150,11 @@ void Formant_next(Formant* unit, int inNumSamples) {
         } else { ZXP(out) = 0.f; } phase1 = sc_add_modular(phase1, freq1);
         phase2 = sc_add_modular(phase2, freq2); if (phase1 > onecyc13) {
             phase1 = sc_sub_modular(phase1, onecyc13);
-            phase2 = sc_mul_modular(phase1, freq2) / freq1;
-            phase3 = sc_mul_modular(phase1, freq3) / freq1;
+            // Both products need 64 bits. A fundamental of 0 has no period to restart the others in.
+            if (freq1 != 0) {
+                phase2 = static_cast<int32>(static_cast<int64>(phase1) * freq2 / freq1);
+                phase3 = static_cast<int32>(static_cast<int64>(phase1) * freq3 / freq1);
+            }
         });
 
     unit->m_phase1 = phase1;
@@ -2933,9 +2938,10 @@ void Klank_Dtor(Klank* unit) { RTFree(unit->mWorld, unit->m_coefs); }
 
 void Klank_next(Klank* unit, int inNumSamples) {
     float* out0 = ZOUT(0);
-    float* in0 = ZIN(0);
+    const BlockInput in0(unit, 0);
 
-    float *in, *out;
+    BlockInput in = in0;
+    float* out;
     float inf;
     float y0_0, y1_0, y2_0, a0_0, b1_0, b2_0;
     float y0_1, y1_1, y2_1, a0_1, b1_1, b2_1;
@@ -3171,18 +3177,18 @@ void Klank_next(Klank* unit, int inNumSamples) {
     float x1 = unit->m_x1;
     float x2 = unit->m_x2;
 
-    in = unit->m_buf - 1;
+    const float* mix = unit->m_buf - 1;
     out = out0;
     LooP(unit->mRate->mFilterLoops) {
-        x0 = *++in;
+        x0 = *++mix;
         *++out = x0 - x2;
-        x2 = *++in;
+        x2 = *++mix;
         *++out = x2 - x1;
-        x1 = *++in;
+        x1 = *++mix;
         *++out = x1 - x0;
     }
     LooP(unit->mRate->mFilterRemain) {
-        x0 = *++in;
+        x0 = *++mix;
         *++out = x0 - x2;
         x2 = x1;
         x1 = x0;

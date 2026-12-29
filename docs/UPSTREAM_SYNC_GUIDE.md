@@ -318,6 +318,7 @@ Upstream code assumes a well-formed SynthDef. SuperSonic does not: any input can
 
 - A float or double that becomes an integer goes through `sc_float_to_int32` or `sc_float_to<T>` (`SC_FloatToInt.h`): truncated as a cast truncates, held to the type's range, NaN as 0.
 - 32-bit phase arithmetic that wraps on purpose goes through `sc_add_modular`, `sc_sub_modular` and `sc_mul_modular` (`SC_ModularInt.h`), not `SC_NO_SANITIZE("signed-integer-overflow")`.
+- An input read a sample at a time that may not be audio rate is a `BlockInput` (`SC_BlockInput.h`), in place of `float* in = ZIN(n)`: `ZXP(in)` then steps through a block and stays on a single value.
 - A buffer number is looked up with `sc_unit_buffer` or `sc_unit_buffer_at` (`SC_UnitBuffer.h`), never by indexing `mSndBufs` or `mLocalSndBufs`.
 - A count a unit reads from its own inputs (a name length, a number of channels or stages) is checked with `ClearUnitIfInputsMissing` before anything is read or allocated; a count of the synth's controls with `ClearUnitIfMissing(..., "controls")`.
 - A unit's ports are read through `IN`, `OUT`, `INRATE`, `INBUFLENGTH` and `INWIRE` (`SC_Unit.h`), which are bounds-checked, not through `mInBuf`, `mOutBuf`, `mInput` or `mOutput`.
@@ -369,6 +370,23 @@ Keep these when merging; each is also a candidate to send upstream.
 - `Graph_Dtor`'s check that every local buffer was released prints the slot it names; upstream's format has a `%d` and no argument for it.
 - `OSC_IsBundle` (`SC_OSC.h`), the one test for a bundle, compares the eight bytes `#bundle\0`. Upstream's `checkIfBundle` read them as `int32`s from a pointer that need not be aligned for that.
 - `AllocPool::LargestFreeChunk` (`/rtMemoryStatus`): with the pool full no bin is marked, and the search began at the bin before the first, outside the pool. It answers 0.
+- What units play, each with a case in `test/native/test_ugen_correctness.cpp`. Most were found by FaustCollision (github.com/vanderaalle/faustcollision, `docs/issues`, whose numbers the cases carry):
+  - Inputs that are not audio rate, read a sample at a time through `BlockInput`: Vibrato, Wrap, Fold, Clip, Unwrap, ModDif, InRange, InRect, LinExp, PulseDivider, PeakFollower, Latch, Gate, TRand, TIRand, TExpRand, CoinGate, MantissaMask, Spring, Ball, TBall, Hilbert, FreqShift, Compander, Limiter, Normalizer, Klank, DelTapWr, and the Delay, Comb and Allpass units with their Buf versions. Upstream reads on past the one value. LinExp takes each bound at its own rate.
+  - `Clip_SelectCalc` without SIMD: the function for an audio-rate high bound (it chose the one for a low bound).
+  - `TIRand`, `TExpRand`: an audio-rate trigger chooses once, not at each sample left in the block.
+  - `rrand` at audio rate draws from 0 to 1, not -1 to 1. `sc_scaleneg` has no `float` and `double` versions of its own: they gave -a * b.
+  - `APF` is an allpass. Upstream's formula is not one, and its unrolled loop mixes up the past samples.
+  - `AllpassC`, `BufAllpassC`: the direct path plays while the delay fills, as in the N and L versions.
+  - `PanAz`: a large position no longer reads outside the sine table (`PanAz_chanamp`).
+  - `Pan2`, `Balance2`, `XFade2` (SIMD) and `PanB2`: the position becomes an index through `sc_float_to`.
+  - `DelTapWr`: its constructor reads the input before it writes the output, which can be the same buffer.
+  - `EnvGen` with an audio-rate gate: a forced release starts once the segment under way has stored its state, and lasts as long as the gate asks; the envelope ends on its last level.
+  - A synth's local buses start as never touched (-2): -1 is the block before the first, whose counter is 0.
+  - `Formant`: the phases it restarts are worked out in 64 bits, and a fundamental of 0 does not divide (a trap on x86 and wasm).
+  - The B filters with audio-rate inputs (`BPerformFilterLoop` with a coefficient function): upstream reads the first third of the block, spread over all of it, can read an input its own output has already overwritten, and loses a change in the block's last samples.
+  - `PeakFollower`: a new decay is ramped to from the old one. `VarLag`: a new time does not move a lag that has arrived. `Lag3UD`: the third stage compares its own input and output. `Ramp`: a segment that starts with a block takes its target from that block, not from past the end of the one before.
+  - `IEnvGen`: the curve is not cut to an integer. `TWindex`: weights adding up to less than the number drawn choose the last. `NRand`: between 1 and 65536 draws. `FreqShift`: its constants are set before the starting phase is worked out from them.
+  - Gendy1, Gendy2, Gendy3: a speed past one breakpoint a sample stays in range, `Gendyn_mirroring` folds values below its range back into it, and Gendy3's last region has an end level to read.
 
 ---
 
