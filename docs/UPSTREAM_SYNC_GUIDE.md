@@ -382,6 +382,7 @@ Keep these when merging; each is also a candidate to send upstream.
   - `DelTapWr`: its constructor reads the input before it writes the output, which can be the same buffer.
   - `EnvGen` with an audio-rate gate: a forced release starts once the segment under way has stored its state, and lasts as long as the gate asks; the envelope ends on its last level.
   - A synth's local buses start as never touched (-2): -1 is the block before the first, whose counter is 0.
+  - `Unwrap`: its constructor sets the sample before the first. Upstream leaves it as the memory had it, so the output can start a range out.
   - `Formant`: the phases it restarts are worked out in 64 bits, and a fundamental of 0 does not divide (a trap on x86 and wasm).
   - The B filters with audio-rate inputs (`BPerformFilterLoop` with a coefficient function): upstream reads the first third of the block, spread over all of it, can read an input its own output has already overwritten, and loses a change in the block's last samples.
   - `PeakFollower`: a new decay is ramped to from the old one. `VarLag`: a new time does not move a lag that has arrived. `Lag3UD`: the third stage compares its own input and output. `Ramp`: a segment that starts with a block takes its target from that block, not from past the end of the one before.

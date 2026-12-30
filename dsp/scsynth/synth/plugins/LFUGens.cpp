@@ -2009,6 +2009,7 @@ void Unwrap_Ctor(Unwrap* unit) {
         unit->m_offset = floor((lo - in) / unit->m_range) * unit->m_range;
     else
         unit->m_offset = 0.f;
+    unit->m_prev = in;
 
     Unwrap_next(unit, 1);
 }

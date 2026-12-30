@@ -31,6 +31,8 @@ constexpr int8_t kAudio = 2;
 constexpr int8_t kDemand = 3;
 constexpr int kBlock = 128;
 constexpr double kRate = 48000.0;
+// MSVC only defines M_PI behind _USE_MATH_DEFINES.
+constexpr double kPi = 3.14159265358979323846;
 
 enum Op : int16_t { kSub = 1, kMul = 2, kGreater = 9, kScaleNeg = 41, kRrand = 47 };
 
@@ -178,7 +180,7 @@ TEST_CASE("04: APF passes every frequency at the same level", "[ugen_correctness
     for (const double freq : {100.0, 1000.0, 5000.0, 12000.0}) {
         double re = 0, im = 0;
         for (size_t i = kAt; i < s.size(); ++i) {
-            const double w = 2 * M_PI * freq * double(i - kAt) / kRate;
+            const double w = 2 * kPi * freq * double(i - kAt) / kRate;
             re += s[i] * std::cos(w);
             im += s[i] * std::sin(w);
         }
@@ -256,7 +258,7 @@ TEST_CASE("08: Formant restarts its phases where the fundamental's overshoot put
     for (const float v : s) {
         double want = 0;
         if (p3 < 1.0) {
-            want = (1.0 - std::cos(2 * M_PI * p3)) * std::sin(2 * M_PI * p2);
+            want = (1.0 - std::cos(2 * kPi * p3)) * std::sin(2 * kPi * p2);
             p3 += f3;
         }
         p1 += f1; p2 += f2;
@@ -309,6 +311,15 @@ TEST_CASE("09: an audio-rate unit holds a constant or control-rate first input f
         CHECK(furthestApart(s[0], s[1]) < 1e-4);
         CHECK(furthestApart(s[0], s[2]) < 1e-4);
     }
+}
+
+TEST_CASE("Unwrap starts from its first input: a value inside the range plays as it is", "[ugen_correctness]") {
+    EngineFixture fx;
+    Graph g;
+    // Over half the range from 0, so taken for a wrap if the sample before the first is 0.
+    const Samples s = play(fx, g, g.add("Unwrap", kAudio, {g.dc(0.15), 0.0, 0.2}), 4);
+    REQUIRE_FALSE(s.empty());
+    for (const float v : s) REQUIRE(v == Approx(0.15f));
 }
 
 TEST_CASE("09: the delays in a buffer hold a constant or control-rate input", "[ugen_correctness]") {
