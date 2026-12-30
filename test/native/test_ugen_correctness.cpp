@@ -19,6 +19,7 @@
 #include <cmath>
 #include <set>
 #include <string>
+#include <variant>
 
 using namespace synthdef_bytes;
 using Catch::Approx;
@@ -699,5 +700,99 @@ TEST_CASE("PanAz: a position of any size reads inside the sine table", "[ugen_co
                 CHECK(*std::min_element(s.begin(), s.end()) >= -1e-3f);
             }
         }
+    }
+}
+
+namespace {
+// Sends a command and waits for its /done.
+void command(EngineFixture& fx, const char* address, const std::vector<std::variant<int, float, const char*>>& args) {
+    osc_test::Builder b;
+    auto& m = b.begin(address);
+    for (const auto& arg : args) std::visit([&m](auto v) { m << v; }, arg);
+    REQUIRE(fx.sendAndExpectDone(b.end()));
+}
+
+// A buffer of `frames` zeros but for the samples given.
+void bufferOf(EngineFixture& fx, int buffer, int frames, const std::vector<std::pair<int, float>>& samples) {
+    command(fx, "/b_alloc", {buffer, frames, 1});
+    osc_test::Builder b;
+    auto& m = b.begin("/b_set");
+    m << buffer;
+    for (const auto& [index, value] : samples) m << index << value;
+    fx.send(b.end());
+}
+} // namespace
+
+// PartConv with an fft of 512. A spectrum whose only value is the real part at
+// 0 Hz plays the input's mean, so the output tells whose spectrum it reads.
+TEST_CASE("PartConv plays from a LocalBuf as it does from a buffer", "[ugen_correctness]") {
+    EngineFixture fx;
+    bufferOf(fx, 1, 1024, {{0, 1.f}});
+    Graph shared;
+    const Samples expected = play(fx, shared, shared.add("PartConv", kAudio, {shared.dc(0.5), 512.0, 1.0}), 24);
+    REQUIRE(peak(expected) > 0.1f);
+
+    Graph g;
+    const In local = g.add("LocalBuf", kScalar, {0.0, 1.0, 1024.0});
+    g.add("ClearBuf", kScalar, {local});
+    g.add("SetBuf", kScalar, {local, 0.0, 1.0, 1.0});
+    const Samples s = play(fx, g, g.add("PartConv", kAudio, {g.dc(0.5), 512.0, local}), 24, Locals{1});
+    CHECK(furthestApart(s, expected) < 1e-6);
+}
+
+TEST_CASE("PartConv stops when its buffer is replaced", "[ugen_correctness]") {
+    EngineFixture fx;
+    startCapture(fx);
+    bufferOf(fx, 1, 1024, {{0, 1.f}});
+    Graph g;
+    g.add("Out", kAudio, {0.0, g.add("PartConv", kAudio, {g.dc(0.5), 512.0, 1.0})}, 0);
+    REQUIRE(loads(fx, g.def("t")));
+    osc_test::Builder b;
+    b.begin("/s_new") << "t" << 1000 << 0 << 0;
+    fx.send(b.end());
+    fx.pumpBlock(24);
+    fx.clearCapture();
+    fx.pumpBlock(8);
+    REQUIRE(peak(fx.captured(0)) > 0.1f);
+
+    command(fx, "/b_alloc", {1, 2048, 1});
+    fx.pumpBlock(8);
+    fx.clearCapture();
+    fx.pumpBlock(8);
+    CHECK(peak(fx.captured(0)) == 0.f);
+}
+
+TEST_CASE("PreparePartConv writes only a spectrum that fits its buffer", "[ugen_correctness]") {
+    EngineFixture fx;
+    command(fx, "/b_alloc", {1, 1000, 1});   // the impulse response: 4 partitions of 256
+    osc_test::Builder ones;
+    ones.begin("/b_fill") << 1 << 0 << 1000 << 0.5f;
+    fx.send(ones.end());
+
+    // What /b_gen leaves at index 0 of a buffer that held -1 there.
+    const auto prepare = [&fx](int samples, int from, int fftSize) {
+        INFO("samples " << samples << " from " << from << " fft " << fftSize);
+        bufferOf(fx, 2, samples, {{0, -1.f}});
+        command(fx, "/b_gen", {2, "PreparePartConv", from, fftSize});
+        fx.clearReplies();
+        fx.send(osc_test::message("/b_get", 2, 0));
+        OscReply reply;
+        REQUIRE(fx.waitForReply("/b_set", reply));
+        return reply.parsed().argFloat(2);
+    };
+    CHECK(prepare(2048, 1, 512) > 1.f);      // 256 samples of 0.5, transformed
+    CHECK(prepare(2047, 1, 512) == -1.f);    // a sample short
+    CHECK(prepare(64, 1, 512) == -1.f);
+    for (const int fftSize : {0, 1, -512, 600}) CHECK(prepare(2048, 1, fftSize) == -1.f);
+    CHECK(prepare(2048, 3, 512) == -1.f);    // a buffer never allocated
+}
+
+TEST_CASE("PartConv is silent for an fft size it cannot use", "[ugen_correctness]") {
+    EngineFixture fx;
+    bufferOf(fx, 1, 1536, {{0, 1.f}});
+    for (const double size : {768.0, 300.0, 0.0, -512.0, 2e9}) {
+        INFO(size);
+        Graph g;
+        CHECK(peak(play(fx, g, g.add("PartConv", kAudio, {g.dc(0.5), size, 1.0}), 24)) == 0.f);
     }
 }

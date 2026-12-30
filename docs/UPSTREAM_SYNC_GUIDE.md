@@ -348,6 +348,8 @@ Keep these when merging; each is also a candidate to send upstream.
 - Vibrato and XLine: a negative delay, attack or duration wrote past a one-sample output.
 - Limiter and Normalizer: a lookahead of 0 hung the audio thread.
 - LocalBuf: a buffer whose frames times channels overflow (`LocalBuf_allocBuffer`; upstream checks each count alone); SetBuf's offset; GrainTap's buffer number before its first lookup; the grain window macros (assert-only range check).
+- PartConv: its check that the buffer is still there looked a local buffer up in the World's table, past its end, and passed a buffer replaced while it played, whose old memory it went on reading. It keeps the buffer it found, and stops when its data is not the data it started with. `PreparePartConv` refuses an fft size it cannot divide by or transform, a buffer not allocated, and a spectrum longer than its buffer, which it wrote past the end.
+- `scfft_create` refuses a size that is not a power of two: it rounded the transform up past the end of the caller's data (PartConv, with any fft size the SynthDef gives).
 - DegreeToKey: a negative index on a multiple of the table size read one past the table.
 - PitchShift window size; Gendy memory size; Pitch bins per octave; PV temporary buffer when the pool is full; LocalIn flag alignment; OffsetOut's saved samples when there are none.
 - `Graph_Ctor`: a resample factor that is not a number divided by zero; a factor is at most 64 (`kMaxResampleFactor`).

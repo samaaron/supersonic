@@ -28,7 +28,7 @@
 
 struct PartConv : public Unit {
     int m_counter;
-    uint32 m_specbufnumcheck;
+    SndBuf* m_specbuf;
     float* m_fd_accumulate; // will be exactly fftsize*frames in size
     float* m_irspectra;
     int m_fd_accum_pos;
@@ -115,7 +115,7 @@ void PartConv_Ctor(PartConv* unit) {
         return;
     }
 
-    unit->m_specbufnumcheck = bufnum;
+    unit->m_specbuf = buf;
 
     if (!buf->data) {
         // unit->mDone = true;
@@ -207,9 +207,9 @@ void PartConv_next(PartConv* unit, int inNumSamples) {
     float* out = OUT(0);
     int pos = unit->m_pos;
 
-    // safety check
-    if (!(unit->mWorld->mSndBufs + unit->m_specbufnumcheck)->data) {
-        Print("PartConv Error: Spectral data buffer not allocated \n");
+    // The buffer can be freed or replaced while this plays, and its old memory with it.
+    if (unit->m_specbuf->data != unit->m_irspectra || unit->m_specbuf->samples != unit->m_fullsize) {
+        Print("PartConv Error: Spectral data buffer freed or replaced \n");
         ClearUnitOutputs(unit, inNumSamples);
         SETCALC(*ClearUnitOutputs);
         unit->mDone = true;
@@ -381,6 +381,15 @@ void PreparePartConv(World* world, struct SndBuf* buf, struct sc_msg_iter* msg) 
     int frames2 = frombuf->frames;
     float* data2 = frombuf->data;
 
+    if (!ISPOWEROFTWO(fftsize) || fftsize < SC_FFT_MINSIZE) {
+        (*ft->fPrint)(world, "PreparePartConv: fft size %d is not a power of two from %d up\n", fftsize, SC_FFT_MINSIZE);
+        return;
+    }
+    if (!data1 || !data2) {
+        (*ft->fPrint)(world, "PreparePartConv: buffer not allocated\n");
+        return;
+    }
+
     // scfft
     int nover2 = fftsize >> 1;
 
@@ -393,6 +402,12 @@ void PreparePartConv(World* world, struct SndBuf* buf, struct sc_msg_iter* msg) 
 
     // printf("reality check numpartitions %d fftsize %d product %d numinputframes %d \n", numpartitions, fftsize,
     // numpartitions*fftsize, frames2);
+
+    if ((int64)numpartitions * fftsize > buf->samples) {
+        (*ft->fPrint)(world, "PreparePartConv: the buffer holds %d samples and the spectrum needs %d partitions of %d\n",
+                      buf->samples, numpartitions, fftsize);
+        return;
+    }
 
     float* inputbuf = (float*)RTAlloc(world, fftsize * sizeof(float));
     if (inputbuf == nullptr) {

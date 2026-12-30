@@ -274,6 +274,9 @@ scfft* scfft_create(size_t fullsize, size_t winsize, int32 wintype, float* indat
                     int32 direction, SCFFT_Allocator* alloc) {
     if ((fullsize > SC_FFT_ABSOLUTE_MAXSIZE) || (fullsize < SC_FFT_MINSIZE))
         return NULL;
+    // The transform is of 2^log2 samples: any other size is rounded up, past the end of the caller's data.
+    if (!ISPOWEROFTWO((int32)fullsize) || !ISPOWEROFTWO((int32)winsize) || winsize > fullsize)
+        return NULL;
 
     const int alignment = 128; // in bytes
     char* chunk = (char*)alloc->mAlloc(alloc->mUser, sizeof(scfft) + scfft_trbufsize(fullsize) + alignment);
