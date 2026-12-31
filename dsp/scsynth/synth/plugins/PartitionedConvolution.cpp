@@ -68,7 +68,7 @@ void PartConv_Dtor(PartConv* unit);
 }
 
 void PartConv_Ctor(PartConv* unit) {
-    unit->m_fftsize = sc_float_to_int32(ZIN0(1));
+    unit->m_fftsize = sc_float_to_int32(IN0(1));
     unit->m_nover2 = unit->m_fftsize >> 1;
 
     unit->m_scfft = unit->m_scifft = nullptr;
@@ -106,8 +106,8 @@ void PartConv_Ctor(PartConv* unit) {
     // get passed in buffer
     unit->m_fd_accumulate = nullptr;
 
-    uint32 bufnum = (uint32)sc_float_to_int32(ZIN0(2));
-    SndBuf* buf = sc_unit_buffer(unit, ZIN0(2));
+    uint32 bufnum = (uint32)sc_float_to_int32(IN0(2));
+    SndBuf* buf = sc_unit_buffer(unit, IN0(2));
     if (!buf) {
         Print("PartConv Error: Invalid Spectral data bufnum %d \n", bufnum);
         SETCALC(*ClearUnitOutputs);

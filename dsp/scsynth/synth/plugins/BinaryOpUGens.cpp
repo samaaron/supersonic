@@ -47,28 +47,28 @@ using nova::slope_argument;
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ia_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
-            float xa = ZIN0(0);                                                                                        \
+            float xa = IN0(0);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd(OUT(0), xa, IN(1), inNumSamples);                                                \
             unit->mPrevA = xa;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ia_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
-            float xa = ZIN0(0);                                                                                        \
+            float xa = IN0(0);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd<64>(OUT(0), xa, IN(1));                                                          \
             unit->mPrevA = xa;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ai_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
-            float xb = ZIN0(1);                                                                                        \
+            float xb = IN0(1);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd(OUT(0), IN(0), xb, inNumSamples);                                                \
             unit->mPrevB = xb;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ai_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
-            float xb = ZIN0(1);                                                                                        \
+            float xb = IN0(1);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd<64>(OUT(0), IN(0), xb);                                                          \
             unit->mPrevB = xb;                                                                                         \
@@ -84,28 +84,28 @@ using nova::slope_argument;
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ia_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
-            float xa = ZIN0(0);                                                                                        \
+            float xa = IN0(0);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd(OUT(0), xa, IN(1), inNumSamples);                                                \
             unit->mPrevA = xa;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ia_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
-            float xa = ZIN0(0);                                                                                        \
+            float xa = IN0(0);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd<64>(OUT(0), xa, IN(1));                                                          \
             unit->mPrevA = xa;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ai_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
-            float xb = ZIN0(1);                                                                                        \
+            float xb = IN0(1);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd(OUT(0), IN(0), xb, inNumSamples);                                                \
             unit->mPrevB = xb;                                                                                         \
         }                                                                                                              \
                                                                                                                        \
         FLATTEN void SCNAME##_ai_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
-            float xb = ZIN0(1);                                                                                        \
+            float xb = IN0(1);                                                                                         \
                                                                                                                        \
             nova::NOVANAME##_vec_simd<64>(OUT(0), IN(0), xb);                                                          \
             unit->mPrevB = xb;                                                                                         \
@@ -113,7 +113,7 @@ using nova::slope_argument;
                                                                                                                        \
         FLATTEN void SCNAME##_ak_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
             float xb = unit->mPrevB;                                                                                   \
-            float next_b = ZIN0(1);                                                                                    \
+            float next_b = IN0(1);                                                                                     \
                                                                                                                        \
             if (xb == next_b) {                                                                                        \
                 nova::NOVANAME##_vec_simd(OUT(0), IN(0), xb, inNumSamples);                                            \
@@ -126,7 +126,7 @@ using nova::slope_argument;
                                                                                                                        \
         FLATTEN void SCNAME##_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
             float xb = unit->mPrevB;                                                                                   \
-            float next_b = ZIN0(1);                                                                                    \
+            float next_b = IN0(1);                                                                                     \
                                                                                                                        \
             if (xb == next_b) {                                                                                        \
                 nova::NOVANAME##_vec_simd<64>(OUT(0), IN(0), xb);                                                      \
@@ -139,7 +139,7 @@ using nova::slope_argument;
                                                                                                                        \
         FLATTEN void SCNAME##_ka_nova(BinaryOpUGen* unit, int inNumSamples) {                                          \
             float xa = unit->mPrevA;                                                                                   \
-            float next_a = ZIN0(0);                                                                                    \
+            float next_a = IN0(0);                                                                                     \
                                                                                                                        \
             if (xa == next_a) {                                                                                        \
                 nova::NOVANAME##_vec_simd(OUT(0), xa, IN(1), inNumSamples);                                            \
@@ -151,7 +151,7 @@ using nova::slope_argument;
         }                                                                                                              \
         FLATTEN void SCNAME##_ka_nova_64(BinaryOpUGen* unit, int inNumSamples) {                                       \
             float xa = unit->mPrevA;                                                                                   \
-            float next_a = ZIN0(0);                                                                                    \
+            float next_a = IN0(0);                                                                                     \
                                                                                                                        \
             if (xa == next_a) {                                                                                        \
                 nova::NOVANAME##_vec_simd<64>(OUT(0), xa, IN(1));                                                      \
@@ -606,8 +606,8 @@ void hypotx_ia(BinaryOpUGen* unit, int inNumSamples);
 static bool ChooseOperatorFunc(BinaryOpUGen* unit);
 
 void BinaryOpUGen_Ctor(BinaryOpUGen* unit) {
-    unit->mPrevA = ZIN0(0);
-    unit->mPrevB = ZIN0(1);
+    unit->mPrevA = IN0(0);
+    unit->mPrevB = IN0(1);
     bool initialized = ChooseOperatorFunc(unit);
     if (unit->mCalcRate == calc_DemandRate) {
         OUT0(0) = 0.f;
@@ -1167,272 +1167,272 @@ void exprand_d(BinaryOpUGen* unit, int inNumSamples) {
 }
 
 
-void zero_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = 0.f; }
+void zero_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = 0.f; }
 
-void firstarg_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(0); }
+void firstarg_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(0); }
 
-void secondarg_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(1); }
+void secondarg_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(1); }
 
-void add_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(0) + ZIN0(1); }
+void add_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(0) + IN0(1); }
 
-void sub_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(0) - ZIN0(1); }
+void sub_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(0) - IN0(1); }
 
-void mul_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(0) * ZIN0(1); }
+void mul_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(0) * IN0(1); }
 
-void div_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = ZIN0(0) / ZIN0(1); }
+void div_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = IN0(0) / IN0(1); }
 
-void idiv_1(BinaryOpUGen* unit, int inNumSamples) { ZOUT0(0) = floor(ZIN0(0) / ZIN0(1)); }
+void idiv_1(BinaryOpUGen* unit, int inNumSamples) { OUT0(0) = floor(IN0(0) / IN0(1)); }
 
 void mod_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_mod(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_mod(xa, xb);
 }
 
 void max_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_max(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_max(xa, xb);
 }
 
 void min_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_min(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_min(xa, xb);
 }
 
 void and_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_andt(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_andt(xa, xb);
 }
 
 void or_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_ort(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_ort(xa, xb);
 }
 
 void xor_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_xort(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_xort(xa, xb);
 }
 
 void rightShift_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_rst(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_rst(xa, xb);
 }
 
 void leftShift_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_lst(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_lst(xa, xb);
 }
 
 void lcm_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_lcm(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_lcm(xa, xb);
 }
 
 void gcd_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_gcd(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_gcd(xa, xb);
 }
 
 void amclip_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_amclip(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_amclip(xa, xb);
 }
 
 void scaleneg_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa >= 0.f ? xa : xa * xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa >= 0.f ? xa : xa * xb;
 }
 
 void pow_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb);
 }
 
 
 void ring1_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xb + xa;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xb + xa;
 }
 
 void ring2_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xb + xa + xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xb + xa + xb;
 }
 
 void ring3_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xa * xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xa * xb;
 }
 
 void ring4_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xa * xb - xa * xb * xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xa * xb - xa * xb * xb;
 }
 
 void thresh_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa < xb ? 0.f : xa;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa < xb ? 0.f : xa;
 }
 
 void clip2_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa > xb ? xb : (xa < -xb ? -xb : xa);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa > xb ? xb : (xa < -xb ? -xb : xa);
 }
 
 void excess_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f);
 }
 
 void lt_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa < xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa < xb ? 1.f : 0.f;
 }
 
 void le_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa <= xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa <= xb ? 1.f : 0.f;
 }
 
 void gt_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa > xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa > xb ? 1.f : 0.f;
 }
 
 void ge_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa >= xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa >= xb ? 1.f : 0.f;
 }
 
 void eq_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa == xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa == xb ? 1.f : 0.f;
 }
 
 void neq_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa != xb ? 1.f : 0.f;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa != xb ? 1.f : 0.f;
 }
 
 
 void sumsqr_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xa + xb * xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xa + xb * xb;
 }
 
 void difsqr_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = xa * xa - xb * xb;
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = xa * xa - xb * xb;
 }
 
 void sqrsum_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
+    float xa = IN0(0);
+    float xb = IN0(1);
     float sum = xa + xb;
-    ZOUT0(0) = sum * sum;
+    OUT0(0) = sum * sum;
 }
 
 void sqrdif_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
+    float xa = IN0(0);
+    float xb = IN0(1);
     float dif = xa - xb;
-    ZOUT0(0) = dif * dif;
+    OUT0(0) = dif * dif;
 }
 
 void absdif_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = fabs(xa - xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = fabs(xa - xb);
 }
 
 void round_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_round(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_round(xa, xb);
 }
 
 void roundUp_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_roundUp(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_roundUp(xa, xb);
 }
 
 void trunc_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_trunc(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_trunc(xa, xb);
 }
 
 void fold2_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_fold(xa, -xb, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_fold(xa, -xb, xb);
 }
 
 void wrap2_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_wrap(xa, -xb, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_wrap(xa, -xb, xb);
 }
 
 void atan2_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = atan2(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = atan2(xa, xb);
 }
 
 void hypot_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = hypot(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = hypot(xa, xb);
 }
 
 void hypotx_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
-    ZOUT0(0) = sc_hypotx(xa, xb);
+    float xa = IN0(0);
+    float xb = IN0(1);
+    OUT0(0) = sc_hypotx(xa, xb);
 }
 
 void rrand_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
+    float xa = IN0(0);
+    float xb = IN0(1);
     RGen& rgen = *unit->mParent->mRGen;
-    ZOUT0(0) = xb > xa ? xa + rgen.frand() * (xb - xa) : (xb + rgen.frand() * (xa - xb));
+    OUT0(0) = xb > xa ? xa + rgen.frand() * (xb - xa) : (xb + rgen.frand() * (xa - xb));
 }
 
 void exprand_1(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
-    float xb = ZIN0(1);
+    float xa = IN0(0);
+    float xb = IN0(1);
     RGen& rgen = *unit->mParent->mRGen;
-    ZOUT0(0) = xb > xa ? rgen.exprandrng(xa, xb) : rgen.exprandrng(xb, xa);
+    OUT0(0) = xb > xa ? rgen.exprandrng(xa, xb) : rgen.exprandrng(xb, xa);
 }
 
 void zero_aa(BinaryOpUGen* unit, int inNumSamples) {
@@ -1477,7 +1477,7 @@ void add_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -1499,7 +1499,7 @@ void add_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -1516,7 +1516,7 @@ void add_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void add_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = xa + ZXP(b););
@@ -1526,7 +1526,7 @@ void add_ia(BinaryOpUGen* unit, int inNumSamples) {
 void add_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, ZXP(out) = ZXP(a) + xb;);
     unit->mPrevB = xb;
@@ -1537,7 +1537,7 @@ NOVA_BINARY_WRAPPER(add, plus)
 
 FLATTEN void add_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1553,7 +1553,7 @@ FLATTEN void add_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void add_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1570,7 +1570,7 @@ FLATTEN void add_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void add_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f)
@@ -1586,7 +1586,7 @@ FLATTEN void add_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void add_ka_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f)
@@ -1618,7 +1618,7 @@ void sub_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -1637,7 +1637,7 @@ void sub_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -1655,7 +1655,7 @@ void sub_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void sub_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = xa - ZXP(b););
@@ -1665,7 +1665,7 @@ void sub_ia(BinaryOpUGen* unit, int inNumSamples) {
 void sub_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, ZXP(out) = ZXP(a) - xb;);
     unit->mPrevB = xb;
@@ -1676,7 +1676,7 @@ NOVA_BINARY_WRAPPER(sub, minus)
 
 FLATTEN void sub_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1692,7 +1692,7 @@ FLATTEN void sub_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void sub_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1708,7 +1708,7 @@ FLATTEN void sub_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void sub_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         nova::minus_vec_simd(OUT(0), xa, IN(1), inNumSamples);
@@ -1721,7 +1721,7 @@ FLATTEN void sub_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void sub_ka_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         nova::minus_vec_simd<64>(OUT(0), xa, IN(1));
@@ -1747,7 +1747,7 @@ void mul_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -1768,7 +1768,7 @@ void mul_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -1789,7 +1789,7 @@ void mul_ka(BinaryOpUGen* unit, int inNumSamples) {
 void mul_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, ZXP(out) = ZXP(a) * xb;);
     unit->mPrevB = xb;
@@ -1797,7 +1797,7 @@ void mul_ai(BinaryOpUGen* unit, int inNumSamples) {
 
 void mul_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = xa * ZXP(b););
@@ -1809,7 +1809,7 @@ NOVA_BINARY_WRAPPER(mul, times)
 
 FLATTEN void mul_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f)
@@ -1828,7 +1828,7 @@ FLATTEN void mul_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void mul_ka_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f)
@@ -1847,7 +1847,7 @@ FLATTEN void mul_ka_nova_64(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void mul_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1866,7 +1866,7 @@ FLATTEN void mul_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void mul_ak_nova_64(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1898,7 +1898,7 @@ void div_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -1920,7 +1920,7 @@ void div_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -1937,7 +1937,7 @@ void div_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void div_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = xa / ZXP(b););
@@ -1948,7 +1948,7 @@ void div_ia(BinaryOpUGen* unit, int inNumSamples) {
 void div_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     float rxb = 1.f / xb;
     LOOP1(inNumSamples, ZXP(out) = ZXP(a) * rxb;);
@@ -1961,14 +1961,14 @@ FLATTEN void div_aa_nova(BinaryOpUGen* unit, int inNumSamples) {
 }
 
 FLATTEN void div_ia_nova(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
+    float xa = IN0(0);
 
     nova::over_vec_simd(OUT(0), xa, IN(1), inNumSamples);
     unit->mPrevA = xa;
 }
 
 FLATTEN void div_ai_nova(BinaryOpUGen* unit, int inNumSamples) {
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     nova::times_vec_simd(OUT(0), IN(0), sc_reciprocal(xb), inNumSamples);
     unit->mPrevB = xb;
@@ -1976,7 +1976,7 @@ FLATTEN void div_ai_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void div_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f)
@@ -1996,7 +1996,7 @@ FLATTEN void div_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void div_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f)
@@ -2025,7 +2025,7 @@ void idiv_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         ZXP(out) = floor(ZXP(a) / xb);
@@ -2040,7 +2040,7 @@ void idiv_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -2057,7 +2057,7 @@ void idiv_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void idiv_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = floor(xa / ZXP(b)););
@@ -2067,7 +2067,7 @@ void idiv_ia(BinaryOpUGen* unit, int inNumSamples) {
 void idiv_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, ZXP(out) = floor(ZXP(a) / xb););
 }
@@ -2085,7 +2085,7 @@ void mod_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -2104,7 +2104,7 @@ void mod_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -2122,7 +2122,7 @@ void mod_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void mod_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, ZXP(out) = sc_mod(xa, ZXP(b)););
@@ -2133,7 +2133,7 @@ void mod_ia(BinaryOpUGen* unit, int inNumSamples) {
 void mod_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, ZXP(out) = sc_mod(ZXP(a), xb););
     unit->mPrevB = xb;
@@ -2152,7 +2152,7 @@ void max_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_max(xa, xb););
@@ -2167,7 +2167,7 @@ void max_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_max(xa, xb););
@@ -2180,7 +2180,7 @@ void max_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void max_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_max(xa, xb););
@@ -2191,7 +2191,7 @@ void max_ia(BinaryOpUGen* unit, int inNumSamples) {
 void max_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_max(xa, xb););
     unit->mPrevB = xb;
@@ -2214,7 +2214,7 @@ void min_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_min(xa, xb););
@@ -2229,7 +2229,7 @@ void min_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_min(xa, xb););
@@ -2242,7 +2242,7 @@ void min_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void min_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_min(xa, xb););
@@ -2253,7 +2253,7 @@ void min_ia(BinaryOpUGen* unit, int inNumSamples) {
 void min_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_min(xa, xb););
     unit->mPrevB = xb;
@@ -2277,7 +2277,7 @@ void and_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_andt(xa, xb););
@@ -2292,7 +2292,7 @@ void and_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_andt(xa, xb););
@@ -2305,7 +2305,7 @@ void and_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void and_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_andt(xa, xb););
@@ -2316,7 +2316,7 @@ void and_ia(BinaryOpUGen* unit, int inNumSamples) {
 void and_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_andt(xa, xb););
     unit->mPrevB = xb;
@@ -2335,7 +2335,7 @@ void or_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_ort(xa, xb););
@@ -2350,7 +2350,7 @@ void or_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_ort(xa, xb););
@@ -2363,7 +2363,7 @@ void or_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void or_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_ort(xa, xb););
@@ -2374,7 +2374,7 @@ void or_ia(BinaryOpUGen* unit, int inNumSamples) {
 void or_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_ort(xa, xb););
     unit->mPrevB = xb;
@@ -2393,7 +2393,7 @@ void xor_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_xort(xa, xb););
@@ -2408,7 +2408,7 @@ void xor_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_xort(xa, xb););
@@ -2421,7 +2421,7 @@ void xor_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void xor_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_xort(xa, xb););
@@ -2432,7 +2432,7 @@ void xor_ia(BinaryOpUGen* unit, int inNumSamples) {
 void xor_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_xort(xa, xb););
     unit->mPrevB = xb;
@@ -2451,7 +2451,7 @@ void rightShift_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_rst(xa, xb););
@@ -2466,7 +2466,7 @@ void rightShift_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_rst(xa, xb););
@@ -2479,7 +2479,7 @@ void rightShift_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void rightShift_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_rst(xa, xb););
@@ -2490,7 +2490,7 @@ void rightShift_ia(BinaryOpUGen* unit, int inNumSamples) {
 void rightShift_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_rst(xa, xb););
     unit->mPrevB = xb;
@@ -2509,7 +2509,7 @@ void leftShift_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_lst(xa, xb););
@@ -2524,7 +2524,7 @@ void leftShift_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_lst(xa, xb););
@@ -2537,7 +2537,7 @@ void leftShift_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void leftShift_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_lst(xa, xb););
@@ -2548,7 +2548,7 @@ void leftShift_ia(BinaryOpUGen* unit, int inNumSamples) {
 void leftShift_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_lst(xa, xb););
     unit->mPrevB = xb;
@@ -2567,7 +2567,7 @@ void lcm_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_lcm(xa, xb););
@@ -2583,7 +2583,7 @@ void lcm_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_lcm(xa, xb););
@@ -2596,7 +2596,7 @@ void lcm_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void lcm_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_lcm(xa, xb););
@@ -2607,7 +2607,7 @@ void lcm_ia(BinaryOpUGen* unit, int inNumSamples) {
 void lcm_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_lcm(xa, xb););
     unit->mPrevB = xb;
@@ -2626,7 +2626,7 @@ void gcd_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_gcd(xa, xb););
@@ -2642,7 +2642,7 @@ void gcd_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_gcd(xa, xb););
@@ -2655,7 +2655,7 @@ void gcd_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void gcd_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_gcd(xa, xb););
@@ -2666,7 +2666,7 @@ void gcd_ia(BinaryOpUGen* unit, int inNumSamples) {
 void gcd_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_gcd(xa, xb););
     unit->mPrevB = xb;
@@ -2685,7 +2685,7 @@ void amclip_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb > 0.f) {
@@ -2704,7 +2704,7 @@ void amclip_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_amclip(xa, xb););
@@ -2717,7 +2717,7 @@ void amclip_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void amclip_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_amclip(xa, xb););
@@ -2728,7 +2728,7 @@ void amclip_ia(BinaryOpUGen* unit, int inNumSamples) {
 void amclip_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_amclip(xa, xb););
     unit->mPrevB = xb;
@@ -2747,7 +2747,7 @@ void scaleneg_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= 0.f ? xa : xa * xb;);
@@ -2762,7 +2762,7 @@ void scaleneg_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa >= 0.f) {
@@ -2779,7 +2779,7 @@ void scaleneg_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void scaleneg_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa >= 0.f ? xa : xa * xb;);
@@ -2790,7 +2790,7 @@ void scaleneg_ia(BinaryOpUGen* unit, int inNumSamples) {
 void scaleneg_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= 0.f ? xa : xa * xb;);
     unit->mPrevB = xb;
@@ -2810,7 +2810,7 @@ void pow_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb););
@@ -2825,7 +2825,7 @@ void pow_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa >= 0.f) {
@@ -2842,7 +2842,7 @@ void pow_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void pow_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb););
@@ -2853,7 +2853,7 @@ void pow_ia(BinaryOpUGen* unit, int inNumSamples) {
 void pow_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb););
     unit->mPrevB = xb;
@@ -2866,7 +2866,7 @@ FLATTEN void pow_aa_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void pow_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b)
         nova::spow_vec_simd(OUT(0), IN(0), xb, inNumSamples);
@@ -2879,7 +2879,7 @@ FLATTEN void pow_ak_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 FLATTEN void pow_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
     float xa = unit->mPrevA;
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa >= 0.f)
@@ -2895,7 +2895,7 @@ FLATTEN void pow_ka_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 
 FLATTEN void pow_ia_nova(BinaryOpUGen* unit, int inNumSamples) {
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     if (xa > 0.f)
         nova::pow_vec_simd(OUT(0), xa, IN(1), inNumSamples);
     else
@@ -2905,7 +2905,7 @@ FLATTEN void pow_ia_nova(BinaryOpUGen* unit, int inNumSamples) {
 
 
 FLATTEN void pow_ai_nova(BinaryOpUGen* unit, int inNumSamples) {
-    float xb = ZIN0(1);
+    float xb = IN0(1);
     nova::spow_vec_simd(OUT(0), IN(0), xb, inNumSamples);
 }
 #endif
@@ -2930,7 +2930,7 @@ void ring1_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -2951,7 +2951,7 @@ void ring1_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -2968,7 +2968,7 @@ void ring1_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void ring1_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xb + xa;);
@@ -2979,7 +2979,7 @@ void ring1_ia(BinaryOpUGen* unit, int inNumSamples) {
 void ring1_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xb + xa;);
     unit->mPrevB = xb;
@@ -2998,7 +2998,7 @@ void ring2_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -3017,7 +3017,7 @@ void ring2_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -3034,7 +3034,7 @@ void ring2_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void ring2_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xb + xa + xb;);
@@ -3045,7 +3045,7 @@ void ring2_ia(BinaryOpUGen* unit, int inNumSamples) {
 void ring2_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xb + xa + xb;);
     unit->mPrevB = xb;
@@ -3064,7 +3064,7 @@ void ring3_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -3085,7 +3085,7 @@ void ring3_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -3104,7 +3104,7 @@ void ring3_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void ring3_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa * xb;);
@@ -3115,7 +3115,7 @@ void ring3_ia(BinaryOpUGen* unit, int inNumSamples) {
 void ring3_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa * xb;);
     unit->mPrevB = xb;
@@ -3134,7 +3134,7 @@ void ring4_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         if (xb == 0.f) {
@@ -3155,7 +3155,7 @@ void ring4_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         if (xa == 0.f) {
@@ -3174,7 +3174,7 @@ void ring4_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void ring4_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa * xb - xa * xb * xb;);
@@ -3185,7 +3185,7 @@ void ring4_ia(BinaryOpUGen* unit, int inNumSamples) {
 void ring4_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa * xb - xa * xb * xb;);
     unit->mPrevB = xb;
@@ -3204,7 +3204,7 @@ void thresh_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa < xb ? 0.f : xa;);
@@ -3219,7 +3219,7 @@ void thresh_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa < xb ? 0.f : xa;);
@@ -3232,7 +3232,7 @@ void thresh_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void thresh_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa < xb ? 0.f : xa;);
@@ -3243,7 +3243,7 @@ void thresh_ia(BinaryOpUGen* unit, int inNumSamples) {
 void thresh_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa < xb ? 0.f : xa;);
     unit->mPrevB = xb;
@@ -3262,7 +3262,7 @@ void clip2_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? xb : (xa < -xb ? -xb : xa););
@@ -3277,7 +3277,7 @@ void clip2_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? xb : (xa < -xb ? -xb : xa););
@@ -3290,7 +3290,7 @@ void clip2_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void clip2_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? xb : (xa < -xb ? -xb : xa););
@@ -3301,7 +3301,7 @@ void clip2_ia(BinaryOpUGen* unit, int inNumSamples) {
 void clip2_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? xb : (xa < -xb ? -xb : xa););
     unit->mPrevB = xb;
@@ -3326,7 +3326,7 @@ void excess_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f););
@@ -3341,7 +3341,7 @@ void excess_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f););
@@ -3354,7 +3354,7 @@ void excess_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void excess_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f););
@@ -3364,7 +3364,7 @@ void excess_ia(BinaryOpUGen* unit, int inNumSamples) {
 void excess_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? xa - xb : (xa < -xb ? xa + xb : 0.f););
     unit->mPrevB = xb;
@@ -3387,7 +3387,7 @@ void rrand_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     RGET
 
@@ -3410,7 +3410,7 @@ void rrand_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     RGET
 
@@ -3431,7 +3431,7 @@ void rrand_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void rrand_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     RGET
@@ -3447,7 +3447,7 @@ void rrand_ia(BinaryOpUGen* unit, int inNumSamples) {
 void rrand_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     RGET
 
@@ -3473,7 +3473,7 @@ void exprand_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
     RGen& rgen = *unit->mParent->mRGen;
 
     if (xb == next_b) {
@@ -3490,7 +3490,7 @@ void exprand_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
     RGen& rgen = *unit->mParent->mRGen;
 
     if (xa == next_a) {
@@ -3505,7 +3505,7 @@ void exprand_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void exprand_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); RGen& rgen = *unit->mParent->mRGen;
@@ -3517,7 +3517,7 @@ void exprand_ia(BinaryOpUGen* unit, int inNumSamples) {
 void exprand_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); RGen& rgen = *unit->mParent->mRGen;
           ZXP(out) = xb > xa ? rgen.exprandrng(xa, xb) : rgen.exprandrng(xb, xa););
@@ -3542,7 +3542,7 @@ void lt_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa < xb ? 1.f : 0.f;);
@@ -3557,7 +3557,7 @@ void lt_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa < xb ? 1.f : 0.f;);
@@ -3570,7 +3570,7 @@ void lt_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void lt_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa < xb ? 1.f : 0.f;);
@@ -3581,7 +3581,7 @@ void lt_ia(BinaryOpUGen* unit, int inNumSamples) {
 void lt_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa < xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3604,7 +3604,7 @@ void le_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa <= xb ? 1.f : 0.f;);
@@ -3619,7 +3619,7 @@ void le_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa <= xb ? 1.f : 0.f;);
@@ -3632,7 +3632,7 @@ void le_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void le_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa <= xb ? 1.f : 0.f;);
@@ -3643,7 +3643,7 @@ void le_ia(BinaryOpUGen* unit, int inNumSamples) {
 void le_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa <= xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3667,7 +3667,7 @@ void gt_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? 1.f : 0.f;);
@@ -3682,7 +3682,7 @@ void gt_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? 1.f : 0.f;);
@@ -3695,7 +3695,7 @@ void gt_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void gt_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa > xb ? 1.f : 0.f;);
@@ -3706,7 +3706,7 @@ void gt_ia(BinaryOpUGen* unit, int inNumSamples) {
 void gt_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa > xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3730,7 +3730,7 @@ void ge_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= xb ? 1.f : 0.f;);
@@ -3745,7 +3745,7 @@ void ge_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa >= xb ? 1.f : 0.f;);
@@ -3758,7 +3758,7 @@ void ge_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void ge_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa >= xb ? 1.f : 0.f;);
@@ -3769,7 +3769,7 @@ void ge_ia(BinaryOpUGen* unit, int inNumSamples) {
 void ge_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa >= xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3792,7 +3792,7 @@ void eq_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa == xb ? 1.f : 0.f;);
@@ -3807,7 +3807,7 @@ void eq_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa == xb ? 1.f : 0.f;);
@@ -3820,7 +3820,7 @@ void eq_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void eq_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa == xb ? 1.f : 0.f;);
@@ -3831,7 +3831,7 @@ void eq_ia(BinaryOpUGen* unit, int inNumSamples) {
 void eq_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa == xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3855,7 +3855,7 @@ void neq_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa != xb ? 1.f : 0.f;);
@@ -3870,7 +3870,7 @@ void neq_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa != xb ? 1.f : 0.f;);
@@ -3883,7 +3883,7 @@ void neq_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void neq_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa != xb ? 1.f : 0.f;);
@@ -3894,7 +3894,7 @@ void neq_ia(BinaryOpUGen* unit, int inNumSamples) {
 void neq_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa != xb ? 1.f : 0.f;);
     unit->mPrevB = xb;
@@ -3919,7 +3919,7 @@ void sumsqr_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa + xb * xb;);
@@ -3934,7 +3934,7 @@ void sumsqr_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa + xb * xb;);
@@ -3948,7 +3948,7 @@ void sumsqr_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void sumsqr_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa + xb * xb;);
@@ -3959,7 +3959,7 @@ void sumsqr_ia(BinaryOpUGen* unit, int inNumSamples) {
 void sumsqr_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa + xb * xb;);
     unit->mPrevB = xb;
@@ -3978,7 +3978,7 @@ void difsqr_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa - xb * xb;);
@@ -3993,7 +3993,7 @@ void difsqr_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa - xb * xb;);
@@ -4006,7 +4006,7 @@ void difsqr_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void difsqr_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = xa * xa - xb * xb;);
@@ -4017,7 +4017,7 @@ void difsqr_ia(BinaryOpUGen* unit, int inNumSamples) {
 void difsqr_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = xa * xa - xb * xb;);
     unit->mPrevB = xb;
@@ -4036,7 +4036,7 @@ void sqrsum_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); float sum = xa + xb; ZXP(out) = sum * sum;);
@@ -4051,7 +4051,7 @@ void sqrsum_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); float sum = xa + xb; ZXP(out) = sum * sum;);
@@ -4064,7 +4064,7 @@ void sqrsum_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void sqrsum_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); float sum = xa + xb; ZXP(out) = sum * sum;);
@@ -4075,7 +4075,7 @@ void sqrsum_ia(BinaryOpUGen* unit, int inNumSamples) {
 void sqrsum_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); float sum = xa + xb; ZXP(out) = sum * sum;);
     unit->mPrevB = xb;
@@ -4094,7 +4094,7 @@ void sqrdif_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); float dif = xa - xb; ZXP(out) = dif * dif;);
@@ -4109,7 +4109,7 @@ void sqrdif_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); float dif = xa - xb; ZXP(out) = dif * dif;);
@@ -4123,7 +4123,7 @@ void sqrdif_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void sqrdif_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); float dif = xa - xb; ZXP(out) = dif * dif;);
@@ -4134,7 +4134,7 @@ void sqrdif_ia(BinaryOpUGen* unit, int inNumSamples) {
 void sqrdif_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); float dif = xa - xb; ZXP(out) = dif * dif;);
     unit->mPrevB = xb;
@@ -4153,7 +4153,7 @@ void absdif_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); float dif = xa - xb; ZXP(out) = fabs(dif););
@@ -4168,7 +4168,7 @@ void absdif_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); float dif = xa - xb; ZXP(out) = fabs(dif););
@@ -4181,7 +4181,7 @@ void absdif_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void absdif_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); float dif = xa - xb; ZXP(out) = fabs(dif););
@@ -4192,7 +4192,7 @@ void absdif_ia(BinaryOpUGen* unit, int inNumSamples) {
 void absdif_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); float dif = xa - xb; ZXP(out) = fabs(dif););
     unit->mPrevB = xb;
@@ -4211,7 +4211,7 @@ void round_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_round(xa, xb););
@@ -4226,7 +4226,7 @@ void round_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_round(xa, xb););
@@ -4240,7 +4240,7 @@ void round_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void round_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_round(xa, xb););
@@ -4251,7 +4251,7 @@ void round_ia(BinaryOpUGen* unit, int inNumSamples) {
 void round_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_round(xa, xb););
     unit->mPrevB = xb;
@@ -4270,7 +4270,7 @@ void roundUp_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_roundUp(xa, xb););
@@ -4285,7 +4285,7 @@ void roundUp_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_roundUp(xa, xb););
@@ -4299,7 +4299,7 @@ void roundUp_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void roundUp_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_roundUp(xa, xb););
@@ -4310,7 +4310,7 @@ void roundUp_ia(BinaryOpUGen* unit, int inNumSamples) {
 void roundUp_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_roundUp(xa, xb););
     unit->mPrevB = xb;
@@ -4329,7 +4329,7 @@ void trunc_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_trunc(xa, xb););
@@ -4344,7 +4344,7 @@ void trunc_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_trunc(xa, xb););
@@ -4357,7 +4357,7 @@ void trunc_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void trunc_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_trunc(xa, xb););
@@ -4368,7 +4368,7 @@ void trunc_ia(BinaryOpUGen* unit, int inNumSamples) {
 void trunc_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_trunc(xa, xb););
     unit->mPrevB = xb;
@@ -4387,7 +4387,7 @@ void fold2_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_fold(xa, -xb, xb););
@@ -4402,7 +4402,7 @@ void fold2_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_fold(xa, -xb, xb););
@@ -4415,7 +4415,7 @@ void fold2_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void fold2_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_fold(xa, -xb, xb););
@@ -4426,7 +4426,7 @@ void fold2_ia(BinaryOpUGen* unit, int inNumSamples) {
 void fold2_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_fold(xa, -xb, xb););
     unit->mPrevB = xb;
@@ -4445,7 +4445,7 @@ void wrap2_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_wrap(xa, -xb, xb););
@@ -4460,7 +4460,7 @@ void wrap2_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_wrap(xa, -xb, xb););
@@ -4473,7 +4473,7 @@ void wrap2_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void wrap2_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_wrap(xa, -xb, xb););
@@ -4484,7 +4484,7 @@ void wrap2_ia(BinaryOpUGen* unit, int inNumSamples) {
 void wrap2_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_wrap(xa, -xb, xb););
     unit->mPrevB = xb;
@@ -4503,7 +4503,7 @@ void atan2_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = atan2(xa, xb););
@@ -4518,7 +4518,7 @@ void atan2_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = atan2(xa, xb););
@@ -4531,7 +4531,7 @@ void atan2_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void atan2_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = atan2(xa, xb););
@@ -4542,7 +4542,7 @@ void atan2_ia(BinaryOpUGen* unit, int inNumSamples) {
 void atan2_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = atan2(xa, xb););
     unit->mPrevB = xb;
@@ -4561,7 +4561,7 @@ void hypot_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = hypotf(xa, xb););
@@ -4576,7 +4576,7 @@ void hypot_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = hypotf(xa, xb););
@@ -4589,7 +4589,7 @@ void hypot_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void hypot_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = hypotf(xa, xb););
@@ -4600,7 +4600,7 @@ void hypot_ia(BinaryOpUGen* unit, int inNumSamples) {
 void hypot_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = hypotf(xa, xb););
     unit->mPrevB = xb;
@@ -4619,7 +4619,7 @@ void hypotx_ak(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
     float xb = unit->mPrevB;
-    float next_b = ZIN0(1);
+    float next_b = IN0(1);
 
     if (xb == next_b) {
         LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_hypotx(xa, xb););
@@ -4634,7 +4634,7 @@ void hypotx_ka(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float xa = unit->mPrevA;
     float* b = ZIN(1);
-    float next_a = ZIN0(0);
+    float next_a = IN0(0);
 
     if (xa == next_a) {
         LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_hypotx(xa, xb););
@@ -4647,7 +4647,7 @@ void hypotx_ka(BinaryOpUGen* unit, int inNumSamples) {
 
 void hypotx_ia(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
 
     LOOP1(inNumSamples, float xb = ZXP(b); ZXP(out) = sc_hypotx(xa, xb););
@@ -4658,7 +4658,7 @@ void hypotx_ia(BinaryOpUGen* unit, int inNumSamples) {
 void hypotx_ai(BinaryOpUGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
 
     LOOP1(inNumSamples, float xa = ZXP(a); ZXP(out) = sc_hypotx(xa, xb););
     unit->mPrevB = xb;

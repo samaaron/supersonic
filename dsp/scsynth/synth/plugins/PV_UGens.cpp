@@ -229,7 +229,7 @@ void PV_MagAbove_next(PV_Unit* unit, int inNumSamples) {
 
     SCPolarBuf* p = ToPolarApx(buf);
 
-    float thresh = ZIN0(1);
+    float thresh = IN0(1);
 
     if (std::abs(p->dc) < thresh)
         p->dc = 0.f;
@@ -244,7 +244,7 @@ void PV_MagAbove_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagAbove_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagAbove_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagBelow_next(PV_Unit* unit, int inNumSamples) {
@@ -252,7 +252,7 @@ void PV_MagBelow_next(PV_Unit* unit, int inNumSamples) {
 
     SCPolarBuf* p = ToPolarApx(buf);
 
-    float thresh = ZIN0(1);
+    float thresh = IN0(1);
 
     if (std::abs(p->dc) > thresh)
         p->dc = 0.f;
@@ -267,7 +267,7 @@ void PV_MagBelow_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagBelow_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagBelow_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagClip_next(PV_Unit* unit, int inNumSamples) {
@@ -275,7 +275,7 @@ void PV_MagClip_next(PV_Unit* unit, int inNumSamples) {
 
     SCPolarBuf* p = ToPolarApx(buf);
 
-    float thresh = ZIN0(1);
+    float thresh = IN0(1);
 
     if (std::abs(p->dc) > thresh)
         p->dc = p->dc < 0.f ? -thresh : thresh;
@@ -290,7 +290,7 @@ void PV_MagClip_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagClip_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagClip_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_LocalMax_next(PV_Unit* unit, int inNumSamples) {
@@ -298,7 +298,7 @@ void PV_LocalMax_next(PV_Unit* unit, int inNumSamples) {
 
     SCPolarBuf* p = ToPolarApx(buf);
 
-    float thresh = ZIN0(1);
+    float thresh = IN0(1);
     float dc, nyq, mag;
 
     // DC is only compared with the one above it
@@ -328,7 +328,7 @@ void PV_LocalMax_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_LocalMax_Ctor(PV_Unit* unit) {
     SETCALC(PV_LocalMax_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagSmear_next(PV_MagSmear* unit, int inNumSamples) {
@@ -338,7 +338,7 @@ void PV_MagSmear_next(PV_MagSmear* unit, int inNumSamples) {
     SCPolarBuf* p = ToPolarApx(buf);
     SCPolarBuf* q = (SCPolarBuf*)unit->m_tempbuf;
 
-    int width = sc_float_to_int32(ZIN0(1));
+    int width = sc_float_to_int32(IN0(1));
     width = sc_clip(width, 0, numbins - 1);
     float scale = 1.f / (2 * width + 1);
 
@@ -360,7 +360,7 @@ void PV_MagSmear_next(PV_MagSmear* unit, int inNumSamples) {
 
 void PV_MagSmear_Ctor(PV_MagSmear* unit) {
     SETCALC(PV_MagSmear_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_tempbuf = nullptr;
 }
 
@@ -371,9 +371,9 @@ void PV_BinShift_next(PV_BinShift* unit, int inNumSamples) {
     MAKE_TEMP_BUF
 
     // get shift and stretch params
-    float stretch = ZIN0(1);
-    float shift = ZIN0(2);
-    float interp = ZIN0(3);
+    float stretch = IN0(1);
+    float shift = IN0(2);
+    float interp = IN0(3);
 
     SCComplexBuf* p = ToComplexApx(buf);
     SCComplexBuf* q = (SCComplexBuf*)unit->m_tempbuf;
@@ -413,7 +413,7 @@ void PV_BinShift_next(PV_BinShift* unit, int inNumSamples) {
 
 void PV_BinShift_Ctor(PV_BinShift* unit) {
     SETCALC(PV_BinShift_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_tempbuf = nullptr;
 }
 
@@ -424,8 +424,8 @@ void PV_MagShift_next(PV_MagShift* unit, int inNumSamples) {
     MAKE_TEMP_BUF
 
     // get shift and stretch params
-    float stretch = ZIN0(1);
-    float shift = ZIN0(2);
+    float stretch = IN0(1);
+    float shift = IN0(2);
 
     SCPolarBuf* p = ToPolarApx(buf);
     SCPolarBuf* q = (SCPolarBuf*)unit->m_tempbuf;
@@ -451,7 +451,7 @@ void PV_MagShift_next(PV_MagShift* unit, int inNumSamples) {
 
 void PV_MagShift_Ctor(PV_MagShift* unit) {
     SETCALC(PV_MagShift_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_tempbuf = nullptr;
 }
 
@@ -484,7 +484,7 @@ void PV_MagNoise_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagNoise_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagNoise_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_PhaseShift_next(PV_PhaseShift* unit, int inNumSamples) {
@@ -492,8 +492,8 @@ void PV_PhaseShift_next(PV_PhaseShift* unit, int inNumSamples) {
 
     SCPolarBuf* p = ToPolarApx(buf);
 
-    float shift = ZIN0(1);
-    int integrate = sc_float_to_int32(ZIN0(2));
+    float shift = IN0(1);
+    int integrate = sc_float_to_int32(IN0(2));
 
     float ashift = shift;
 
@@ -509,7 +509,7 @@ void PV_PhaseShift_next(PV_PhaseShift* unit, int inNumSamples) {
 
 void PV_PhaseShift_Ctor(PV_PhaseShift* unit) {
     SETCALC(PV_PhaseShift_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_phase_integral = 0;
 }
 
@@ -527,7 +527,7 @@ void PV_PhaseShift90_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_PhaseShift90_Ctor(PV_Unit* unit) {
     SETCALC(PV_PhaseShift90_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_PhaseShift270_next(PV_Unit* unit, int inNumSamples) {
@@ -544,7 +544,7 @@ void PV_PhaseShift270_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_PhaseShift270_Ctor(PV_Unit* unit) {
     SETCALC(PV_PhaseShift270_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagSquared_next(PV_Unit* unit, int inNumSamples) {
@@ -562,7 +562,7 @@ void PV_MagSquared_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagSquared_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagSquared_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_BrickWall_next(PV_Unit* unit, int inNumSamples) {
@@ -570,7 +570,7 @@ void PV_BrickWall_next(PV_Unit* unit, int inNumSamples) {
 
     SCComplexBuf* p = (SCComplexBuf*)buf->data;
 
-    int wipe = sc_float_to_int32(ZIN0(1) * numbins);
+    int wipe = sc_float_to_int32(IN0(1) * numbins);
     if (wipe > 0) {
         wipe = sc_min(wipe, numbins);
         p->dc = 0.f;
@@ -592,7 +592,7 @@ void PV_BrickWall_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_BrickWall_Ctor(PV_Unit* unit) {
     SETCALC(PV_BrickWall_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_BinWipe_next(PV_Unit* unit, int inNumSamples) {
@@ -601,7 +601,7 @@ void PV_BinWipe_next(PV_Unit* unit, int inNumSamples) {
     SCComplexBuf* p = (SCComplexBuf*)buf1->data;
     SCComplexBuf* q = (SCComplexBuf*)buf2->data;
 
-    int wipe = sc_float_to_int32(ZIN0(2) * numbins);
+    int wipe = sc_float_to_int32(IN0(2) * numbins);
     if (wipe > 0) {
         wipe = sc_min(wipe, numbins);
         p->dc = q->dc;
@@ -623,7 +623,7 @@ void PV_BinWipe_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_BinWipe_Ctor(PV_Unit* unit) {
     SETCALC(PV_BinWipe_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagMul_next(PV_Unit* unit, int inNumSamples) {
@@ -641,7 +641,7 @@ void PV_MagMul_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagMul_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagMul_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_MagDiv_next(PV_Unit* unit, int inNumSamples) {
@@ -650,7 +650,7 @@ void PV_MagDiv_next(PV_Unit* unit, int inNumSamples) {
     SCPolarBuf* p = ToPolarApx(buf1);
     SCPolarBuf* q = ToPolarApx(buf2);
 
-    float zeroed = ZIN0(2);
+    float zeroed = IN0(2);
 
     p->dc /= sc_max(q->dc, zeroed);
     p->nyq /= sc_max(q->nyq, zeroed);
@@ -661,17 +661,17 @@ void PV_MagDiv_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_MagDiv_Ctor(PV_Unit* unit) {
     SETCALC(PV_MagDiv_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Copy_next(PV_Unit* unit, int inNumSamples) {
-    float fbufnum1 = ZIN0(0);
-    float fbufnum2 = ZIN0(1);
+    float fbufnum1 = IN0(0);
+    float fbufnum2 = IN0(1);
     if (fbufnum1 < 0.f || fbufnum2 < 0.f) {
-        ZOUT0(0) = -1.f;
+        OUT0(0) = -1.f;
         return;
     }
-    ZOUT0(0) = fbufnum2;
+    OUT0(0) = fbufnum2;
     World* world = unit->mWorld;
     SndBuf* buf1 = sc_unit_buffer(unit, fbufnum1);
     SndBuf* buf2 = sc_unit_buffer(unit, fbufnum2);
@@ -691,7 +691,7 @@ void PV_Copy_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Copy_Ctor(PV_Unit* unit) {
     SETCALC(PV_Copy_next);
-    ZOUT0(0) = ZIN0(1);
+    OUT0(0) = IN0(1);
 }
 
 void PV_CopyPhase_next(PV_Unit* unit, int inNumSamples) {
@@ -711,7 +711,7 @@ void PV_CopyPhase_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_CopyPhase_Ctor(PV_Unit* unit) {
     SETCALC(PV_CopyPhase_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Mul_next(PV_Unit* unit, int inNumSamples) {
@@ -737,7 +737,7 @@ void PV_Mul_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Mul_Ctor(PV_Unit* unit) {
     SETCALC(PV_Mul_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Div_next(PV_Unit* unit, int inNumSamples) {
@@ -762,7 +762,7 @@ void PV_Div_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Div_Ctor(PV_Unit* unit) {
     SETCALC(PV_Div_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Add_next(PV_Unit* unit, int inNumSamples) {
@@ -781,7 +781,7 @@ void PV_Add_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Add_Ctor(PV_Unit* unit) {
     SETCALC(PV_Add_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Max_next(PV_Unit* unit, int inNumSamples) {
@@ -803,7 +803,7 @@ void PV_Max_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Max_Ctor(PV_Unit* unit) {
     SETCALC(PV_Max_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Min_next(PV_Unit* unit, int inNumSamples) {
@@ -825,15 +825,15 @@ void PV_Min_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_Min_Ctor(PV_Unit* unit) {
     SETCALC(PV_Min_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_RectComb_next(PV_Unit* unit, int inNumSamples) {
     PV_GET_BUF
 
-    float numTeeth = ZIN0(1);
-    float phase = ZIN0(2);
-    float width = ZIN0(3);
+    float numTeeth = IN0(1);
+    float phase = IN0(2);
+    float width = IN0(3);
     float freq = numTeeth / (numbins + 1);
 
     SCComplexBuf* p = (SCComplexBuf*)buf->data;
@@ -862,15 +862,15 @@ void PV_RectComb_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_RectComb_Ctor(PV_Unit* unit) {
     SETCALC(PV_RectComb_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_RectComb2_next(PV_Unit* unit, int inNumSamples) {
     PV_GET_BUF2
 
-    float numTeeth = ZIN0(2);
-    float phase = ZIN0(3);
-    float width = ZIN0(4);
+    float numTeeth = IN0(2);
+    float phase = IN0(3);
+    float width = IN0(4);
     float freq = numTeeth / (numbins + 1);
 
     SCComplexBuf* p = (SCComplexBuf*)buf1->data;
@@ -900,7 +900,7 @@ void PV_RectComb2_next(PV_Unit* unit, int inNumSamples) {
 
 void PV_RectComb2_Ctor(PV_Unit* unit) {
     SETCALC(PV_RectComb2_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 
@@ -919,7 +919,7 @@ static void PV_RandComb_choose(PV_RandComb* unit) {
 }
 
 void PV_RandComb_next(PV_RandComb* unit, int inNumSamples) {
-    float trig = ZIN0(2);
+    float trig = IN0(2);
     if (trig > 0.f && unit->m_prevtrig <= 0.f)
         unit->m_triggered = true;
     unit->m_prevtrig = trig;
@@ -940,7 +940,7 @@ void PV_RandComb_next(PV_RandComb* unit, int inNumSamples) {
         }
     }
 
-    int n = sc_float_to_int32(ZIN0(1) * numbins);
+    int n = sc_float_to_int32(IN0(1) * numbins);
     n = sc_clip(n, 0, numbins);
 
     SCComplexBuf* p = (SCComplexBuf*)buf->data;
@@ -960,7 +960,7 @@ void PV_RandComb_next(PV_RandComb* unit, int inNumSamples) {
 
 void PV_RandComb_Ctor(PV_RandComb* unit) {
     SETCALC(PV_RandComb_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_ordering = nullptr;
     unit->m_prevtrig = 0.f;
     unit->m_triggered = false;
@@ -985,7 +985,7 @@ static void PV_RandWipe_choose(PV_RandWipe* unit) {
 }
 
 void PV_RandWipe_next(PV_RandWipe* unit, int inNumSamples) {
-    float trig = ZIN0(3);
+    float trig = IN0(3);
     if (trig > 0.f && unit->m_prevtrig <= 0.f)
         unit->m_triggered = true;
     unit->m_prevtrig = trig;
@@ -1006,7 +1006,7 @@ void PV_RandWipe_next(PV_RandWipe* unit, int inNumSamples) {
         }
     }
 
-    int n = sc_float_to_int32(ZIN0(2) * numbins);
+    int n = sc_float_to_int32(IN0(2) * numbins);
     n = sc_clip(n, 0, numbins);
 
     SCComplexBuf* p = (SCComplexBuf*)buf1->data;
@@ -1021,7 +1021,7 @@ void PV_RandWipe_next(PV_RandWipe* unit, int inNumSamples) {
 
 void PV_RandWipe_Ctor(PV_RandWipe* unit) {
     SETCALC(PV_RandWipe_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_ordering = nullptr;
     unit->m_prevtrig = 0.f;
     unit->m_triggered = false;
@@ -1037,7 +1037,7 @@ static void PV_Diffuser_choose(PV_Diffuser* unit) {
 }
 
 void PV_Diffuser_next(PV_Diffuser* unit, int inNumSamples) {
-    float trig = ZIN0(1);
+    float trig = IN0(1);
     if (trig > 0.f && unit->m_prevtrig <= 0.f)
         unit->m_triggered = true;
     unit->m_prevtrig = trig;
@@ -1058,7 +1058,7 @@ void PV_Diffuser_next(PV_Diffuser* unit, int inNumSamples) {
         }
     }
 
-    int n = sc_float_to_int32(ZIN0(1) * numbins);
+    int n = sc_float_to_int32(IN0(1) * numbins);
     n = sc_clip(n, 0, numbins);
 
     SCPolarBuf* p = ToPolarApx(buf);
@@ -1072,7 +1072,7 @@ void PV_Diffuser_next(PV_Diffuser* unit, int inNumSamples) {
 
 void PV_Diffuser_Ctor(PV_Diffuser* unit) {
     SETCALC(PV_Diffuser_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_shift = nullptr;
     unit->m_prevtrig = 0.f;
     unit->m_triggered = false;
@@ -1085,7 +1085,7 @@ void PV_Diffuser_Dtor(PV_Diffuser* unit) { RTFree(unit->mWorld, unit->m_shift); 
 void PV_MagFreeze_next(PV_MagFreeze* unit, int inNumSamples) {
     PV_GET_BUF
 
-    float freeze = ZIN0(1);
+    float freeze = IN0(1);
 
     if (!unit->m_mags) {
         unit->m_mags = (float*)RTAlloc(unit->mWorld, numbins * sizeof(float));
@@ -1119,7 +1119,7 @@ void PV_MagFreeze_next(PV_MagFreeze* unit, int inNumSamples) {
 
 void PV_MagFreeze_Ctor(PV_MagFreeze* unit) {
     SETCALC(PV_MagFreeze_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_mags = nullptr;
 }
 
@@ -1143,7 +1143,7 @@ static void PV_BinScramble_choose(PV_BinScramble* unit) {
     }
 
     // How far a bin may move: the source bin stays inside the buffer.
-    int32 width = sc_clip(sc_float_to_int32(ZIN0(2) * numbins), 0, numbins);
+    int32 width = sc_clip(sc_float_to_int32(IN0(2) * numbins), 0, numbins);
     for (int i = 0; i < numbins; ++i) {
         int32 k = to[i];
         int32 minr = sc_max(0, k - width);
@@ -1155,7 +1155,7 @@ static void PV_BinScramble_choose(PV_BinScramble* unit) {
 }
 
 void PV_BinScramble_next(PV_BinScramble* unit, int inNumSamples) {
-    float trig = ZIN0(3);
+    float trig = IN0(3);
     if (trig > 0.f && unit->m_prevtrig <= 0.f)
         unit->m_triggered = true;
     unit->m_prevtrig = trig;
@@ -1181,7 +1181,7 @@ void PV_BinScramble_next(PV_BinScramble* unit, int inNumSamples) {
     SCComplexBuf* p = (SCComplexBuf*)buf->data;
     SCComplexBuf* q = (SCComplexBuf*)unit->m_tempbuf;
 
-    float wipe = ZIN0(1);
+    float wipe = IN0(1);
     int32 scrambleBins = sc_float_to_int32(numbins * sc_clip(wipe, 0.f, 1.f));
 
     int* to = unit->m_to;
@@ -1201,7 +1201,7 @@ void PV_BinScramble_next(PV_BinScramble* unit, int inNumSamples) {
 
 void PV_BinScramble_Ctor(PV_BinScramble* unit) {
     SETCALC(PV_BinScramble_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
     unit->m_to = nullptr;
     unit->m_prevtrig = 0.f;
     unit->m_triggered = false;
@@ -1216,7 +1216,7 @@ void PV_BinScramble_Dtor(PV_BinScramble* unit) {
 
 void PV_Conj_Ctor(PV_Unit* unit) {
     SETCALC(PV_Conj_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 void PV_Conj_next(PV_Unit* unit, int inNumSamples) {

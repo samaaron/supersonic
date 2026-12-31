@@ -707,7 +707,7 @@ FLATTEN void In_next_a_nova(In* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* in = unit->m_bus;
@@ -732,7 +732,7 @@ FLATTEN void In_next_a_nova_64(In* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* in = unit->m_bus;
@@ -758,7 +758,7 @@ void In_next_a(In* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* in = unit->m_bus;
@@ -782,7 +782,7 @@ void In_next_a_reblock(In* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     double resample = world->mSampleRate / SAMPLERATE;
@@ -820,7 +820,7 @@ void vIn_next_a(In* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* in = unit->m_bus;
@@ -844,7 +844,7 @@ void In_next_k(In* unit, int inNumSamples) {
     World* world = unit->mWorld;
     uint32 numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<false>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -902,7 +902,7 @@ void LagIn_next_k(LagIn* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<false>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -943,7 +943,7 @@ void LagIn_next_0(LagIn* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<false>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -965,7 +965,7 @@ void LagIn_Ctor(LagIn* unit) {
     World* world = unit->mWorld;
     unit->m_fbusChannel = -1.;
 
-    float lag = ZIN0(1);
+    float lag = IN0(1);
     // NOTE: we only compute the lagged value once per control block, which means
     // that the coefficient must be computed from the *global* sample rate!
     double sr = world->mBufRate.mSampleRate;
@@ -985,7 +985,7 @@ void InFeedback_next_a_reblock(InFeedback* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     if (fbusChannel != unit->m_fbusChannel) {
         std::fill_n(unit->m_busUsedInPrevCycle, numChannels, false);
     }
@@ -1043,7 +1043,7 @@ void InFeedback_next_a(InFeedback* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     if (fbusChannel != unit->m_fbusChannel) {
         std::fill_n(unit->m_busUsedInPrevCycle, numChannels, false);
     }
@@ -1121,7 +1121,7 @@ void InTrig_next_k(InTrig* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<true>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -1178,7 +1178,7 @@ void ReplaceOut_next_a_reblock(ReplaceOut* unit, int inNumSamples) {
     const int bufLength = world->mBufLength;
     const int numChannels = unit->mNumInputs - 1;
 
-    const float fbusChannel = ZIN0(0);
+    const float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     const float resample = SAMPLERATE / world->mSampleRate;
@@ -1225,7 +1225,7 @@ void ReplaceOut_next_a(ReplaceOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1250,7 +1250,7 @@ FLATTEN void ReplaceOut_next_a_nova(ReplaceOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1274,7 +1274,7 @@ FLATTEN void ReplaceOut_next_a_nova_64(ReplaceOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1299,7 +1299,7 @@ void ReplaceOut_next_k(ReplaceOut* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<true>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -1358,7 +1358,7 @@ void Out_next_a_reblock(Out* unit, int inNumSamples) {
     const int bufLength = world->mBufLength;
     const int numChannels = unit->mNumInputs - 1;
 
-    const float fbusChannel = ZIN0(0);
+    const float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     const float resample = SAMPLERATE / world->mSampleRate;
@@ -1414,7 +1414,7 @@ void Out_next_a(Out* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1445,7 +1445,7 @@ void vOut_next_a(Out* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1474,7 +1474,7 @@ FLATTEN void Out_next_a_nova(Out* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1503,7 +1503,7 @@ FLATTEN void Out_next_a_nova_64(Out* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     float* out = unit->m_bus;
@@ -1531,7 +1531,7 @@ void Out_next_k(Out* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<true>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
@@ -1604,7 +1604,7 @@ void XOut_next_a_reblock(XOut* unit, int inNumSamples) {
     const int bufLength = world->mBufLength;
     const int numChannels = unit->mNumInputs - 2;
 
-    const float fbusChannel = ZIN0(0);
+    const float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     const float resample = SAMPLERATE / world->mSampleRate;
@@ -1625,7 +1625,7 @@ void XOut_next_a_reblock(XOut* unit, int inNumSamples) {
         return;
     }
 
-    const float next_xfade = ZIN0(1);
+    const float next_xfade = IN0(1);
     const float xfade0 = unit->m_xfade;
     const uint32_t shift = LOG2CEIL(upsample);
     const int outSamples = std::max<int>(inNumSamples >> shift, 1);
@@ -1707,10 +1707,10 @@ void XOut_next_a(XOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 2;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
-    float next_xfade = ZIN0(1);
+    float next_xfade = IN0(1);
     float xfade0 = unit->m_xfade;
     float* out = unit->m_bus;
     int32* touched = unit->m_busTouched;
@@ -1783,10 +1783,10 @@ FLATTEN void XOut_next_a_nova(XOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 2;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
-    float next_xfade = ZIN0(1);
+    float next_xfade = IN0(1);
     float xfade0 = unit->m_xfade;
     float* out = unit->m_bus;
     int32* touched = unit->m_busTouched;
@@ -1850,12 +1850,12 @@ void XOut_next_k(XOut* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumInputs - 2;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_k_update_channels<true>(unit, world, fbusChannel, numChannels);
     const int32 maxChannel = world->mNumControlBusChannels;
     const int64 firstOutputChannel = sc_float_to_int32(fbusChannel);
 
-    float xfade = ZIN0(1);
+    float xfade = IN0(1);
     float* out = unit->m_bus;
     int32* touched = unit->m_busTouched;
     int32 bufCounter = unit->mWorld->mBufCounter;
@@ -1886,7 +1886,7 @@ void XOut_Ctor(XOut* unit) {
     // Print("->Out_Ctor\n");
     World* world = unit->mWorld;
     unit->m_fbusChannel = -1.;
-    unit->m_xfade = ZIN0(1);
+    unit->m_xfade = IN0(1);
     if (unit->mCalcRate == calc_FullRate) {
         if (REBLOCK_OR_RESAMPLE)
             SETCALC(XOut_next_a_reblock);
@@ -1916,7 +1916,7 @@ void OffsetOut_next_a_reblock(OffsetOut* unit, int inNumSamples) {
     const int bufLength = world->mBufLength;
     const int numChannels = unit->mNumInputs - 1;
 
-    const float fbusChannel = ZIN0(0);
+    const float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     const float resample = SAMPLERATE / world->mSampleRate;
@@ -2033,7 +2033,7 @@ void OffsetOut_next_a(OffsetOut* unit, int inNumSamples) {
     int bufLength = world->mBufLength;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     IO_a_update_channels(unit, world, fbusChannel, numChannels, bufLength);
 
     int32 offset = unit->mParent->mSampleOffset;
@@ -2164,7 +2164,7 @@ void SharedIn_next_k(SharedIn* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumOutputs;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     if (fbusChannel != unit->m_fbusChannel) {
         unit->m_fbusChannel = fbusChannel;
         uint32 busChannel = sc_float_to<uint32>(fbusChannel);
@@ -2207,7 +2207,7 @@ void SharedOut_next_k(SharedOut* unit, int inNumSamples) {
     World* world = unit->mWorld;
     int numChannels = unit->mNumInputs - 1;
 
-    float fbusChannel = ZIN0(0);
+    float fbusChannel = IN0(0);
     if (fbusChannel != unit->m_fbusChannel) {
         unit->m_fbusChannel = fbusChannel;
         uint32 busChannel = sc_float_to<uint32>(fbusChannel);

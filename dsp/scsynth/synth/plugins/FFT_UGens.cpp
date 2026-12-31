@@ -79,7 +79,7 @@ void FFTTrigger_next(FFTTrigger* unit, int inNumSamples);
 static bool FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
     World* world = unit->mWorld;
 
-    const float fbufnum = ZIN0(0);
+    const float fbufnum = IN0(0);
     uint32 bufnum = (uint32)sc_float_to_int32(fbufnum);
     SndBuf* buf = sc_unit_buffer(unit, fbufnum);
     if (!buf) {
@@ -99,7 +99,7 @@ static bool FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
     unit->m_fftsndbuf = buf;
     unit->m_fftbufnum = bufnum;
     unit->m_fullbufsize = buf->samples;
-    int framesize = sc_float_to_int32(ZIN0(frmsizinput));
+    int framesize = sc_float_to_int32(IN0(frmsizinput));
     if (framesize < 1)
         unit->m_audiosize = buf->samples;
     else
@@ -126,7 +126,7 @@ static bool FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
 
     unit->m_pos = 0;
 
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 
     return true;
 }
@@ -134,7 +134,7 @@ static bool FFTBase_Ctor(FFTBase* unit, int frmsizinput) {
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
 void FFT_Ctor(FFT* unit) {
-    int winType = sc_clip(sc_float_to_int32(ZIN0(3)), -1, 1); // wintype may be used by the base ctor
+    int winType = sc_clip(sc_float_to_int32(IN0(3)), -1, 1); // wintype may be used by the base ctor
     unit->m_wintype = winType;
     // These zeroes are to prevent the dtor freeing things that don't exist:
     unit->m_inbuf = nullptr;
@@ -145,7 +145,7 @@ void FFT_Ctor(FFT* unit) {
     }
     int audiosize = unit->m_audiosize * sizeof(float);
 
-    int hopsize = sc_float_to_int32(sc_max(sc_min(ZIN0(2), 1.f), 0.f) * unit->m_audiosize);
+    int hopsize = sc_float_to_int32(sc_max(sc_min(IN0(2), 1.f), 0.f) * unit->m_audiosize);
     if (hopsize < FULLBUFLENGTH) {
         Print("FFT_Ctor: hopsize smaller than SC's block size (%i) - automatically corrected.\n", hopsize,
               FULLBUFLENGTH);
@@ -201,21 +201,21 @@ void FFT_next(FFT* unit, int wrongNumSamples) {
 
     unit->m_pos += numSamples;
 
-    bool gate = ZIN0(4) > 0.f; // Buffer shunting continues, but no FFTing
+    bool gate = IN0(4) > 0.f; // Buffer shunting continues, but no FFTing
 
     if (unit->m_pos != unit->m_hopsize || !unit->m_fftsndbuf->data
         || unit->m_fftsndbuf->samples != unit->m_fullbufsize) {
         if (unit->m_pos == unit->m_hopsize)
             unit->m_pos = 0;
-        ZOUT0(0) = -1.f;
+        OUT0(0) = -1.f;
     } else {
         unit->m_pos = 0;
         if (gate) {
             scfft_dofft(unit->m_scfft);
             unit->m_fftsndbuf->coord = coord_Complex;
-            ZOUT0(0) = unit->m_fftbufnum;
+            OUT0(0) = unit->m_fftbufnum;
         } else {
-            ZOUT0(0) = -1;
+            OUT0(0) = -1;
         }
         // Shunt input buf down
         memmove(unit->m_inbuf, unit->m_inbuf + unit->m_hopsize, unit->m_shuntsize * sizeof(float));
@@ -225,7 +225,7 @@ void FFT_next(FFT* unit, int wrongNumSamples) {
 /////////////////////////////////////////////////////////////////////////////////////////////
 
 void IFFT_Ctor(IFFT* unit) {
-    int winType = sc_clip(sc_float_to_int32(ZIN0(1)), -1, 1); // wintype may be used by the base ctor
+    int winType = sc_clip(sc_float_to_int32(IN0(1)), -1, 1); // wintype may be used by the base ctor
     unit->m_wintype = winType;
     // These zeroes are to prevent the dtor freeing things that don't exist:
     unit->m_olabuf = nullptr;
@@ -277,7 +277,7 @@ void IFFT_next(IFFT* unit, int wrongNumSamples) {
 
     int numSamples = unit->m_numSamples;
     float* olabuf = unit->m_olabuf;
-    float fbufnum = ZIN0(0);
+    float fbufnum = IN0(0);
 
     // Only run the IFFT if we're receiving a new block of input data - otherwise just output data already received
     if (fbufnum >= 0.f) {
@@ -363,10 +363,10 @@ void FFTTrigger_Ctor(FFTTrigger* unit) {
 
 void FFTTrigger_next(FFTTrigger* unit, int inNumSamples) {
     if (unit->m_periodsRemain > 0) {
-        ZOUT0(0) = -1.f;
+        OUT0(0) = -1.f;
         unit->m_periodsRemain--;
     } else {
-        ZOUT0(0) = unit->m_fftbufnum;
+        OUT0(0) = unit->m_fftbufnum;
         unit->m_pos = 0;
         unit->m_periodsRemain = unit->m_numPeriods;
     }

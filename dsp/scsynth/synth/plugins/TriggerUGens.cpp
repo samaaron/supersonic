@@ -371,7 +371,7 @@ void Trig1_Ctor(Trig1* unit) {
 void Trig1_next(Trig1* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float dur = ZIN0(1);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     unsigned long counter = unit->mCounter;
@@ -394,8 +394,8 @@ void Trig1_next(Trig1* unit, int inNumSamples) {
 
 void Trig1_next_k(Trig1* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curtrig = ZIN0(0);
-    float dur = ZIN0(1);
+    float curtrig = IN0(0);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     unsigned long counter = unit->mCounter;
@@ -420,7 +420,7 @@ void Trig1_next_k(Trig1* unit, int inNumSamples) {
 void Trig1_next_nova(Trig1* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float dur = ZIN0(1);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     unsigned long counter = unit->mCounter;
@@ -452,8 +452,8 @@ void Trig1_next_nova(Trig1* unit, int inNumSamples) {
 
 void Trig1_next_k_nova(Trig1* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curtrig = ZIN0(0);
-    float dur = ZIN0(1);
+    float curtrig = IN0(0);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     unsigned long counter = unit->mCounter;
@@ -525,7 +525,7 @@ void Trig_Ctor(Trig* unit) {
 void Trig_next(Trig* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float dur = ZIN0(1);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
@@ -551,8 +551,8 @@ void Trig_next(Trig* unit, int inNumSamples) {
 
 void Trig_next_k(Trig* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curtrig = ZIN0(0);
-    float dur = ZIN0(1);
+    float curtrig = IN0(0);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
@@ -580,7 +580,7 @@ void Trig_next_k(Trig* unit, int inNumSamples) {
 void Trig_next_nova(Trig* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float dur = ZIN0(1);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
@@ -614,8 +614,8 @@ void Trig_next_nova(Trig* unit, int inNumSamples) {
 
 void Trig_next_k_nova(Trig* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curtrig = ZIN0(0);
-    float dur = ZIN0(1);
+    float curtrig = IN0(0);
+    float dur = IN0(1);
     float sr = unit->mRate->mSampleRate;
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
@@ -667,14 +667,14 @@ void SendTrig_next(SendTrig* unit, int inNumSamples) {
 
     LOOP1(
         inNumSamples, float curtrig = ZXP(trig); if (curtrig > 0.f && prevtrig <= 0.f) {
-            SendTrigger(&unit->mParent->mNode, sc_float_to_int32(ZIN0(1)), ZIN0(2));
+            SendTrigger(&unit->mParent->mNode, sc_float_to_int32(IN0(1)), IN0(2));
         } prevtrig = curtrig;);
     unit->m_prevtrig = prevtrig;
 }
 
 void SendTrig_next_aka(SendTrig* unit, int inNumSamples) {
     float* trig = ZIN(0);
-    int id = sc_float_to_int32(ZIN0(1));
+    int id = sc_float_to_int32(IN0(1));
     float* value = ZIN(2);
     float prevtrig = unit->m_prevtrig;
 
@@ -739,7 +739,7 @@ void SendReply_next(SendReply* unit, int inNumSamples) {
             for (int i = 0; i < valueSize; i++)
                 values[i] = IN(i + valueOffset)[0];
 
-            SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(ZIN0(1)), unit->m_cmdName, unit->m_valueSize, values);
+            SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(IN0(1)), unit->m_cmdName, unit->m_valueSize, values);
         }
         prevtrig = curtrig;
     }
@@ -759,7 +759,7 @@ void SendReply_next_aka(SendReply* unit, int inNumSamples) {
                 int offset = INRATE(i + valueOffset) != calc_FullRate ? 0 : j;
                 values[i] = IN(i + valueOffset)[offset];
             }
-            SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(ZIN0(1)), unit->m_cmdName, unit->m_valueSize, values);
+            SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(IN0(1)), unit->m_cmdName, unit->m_valueSize, values);
         }
         prevtrig = curtrig;
     }
@@ -886,7 +886,7 @@ void SetResetFF_next_a(SetResetFF* unit, int inNumSamples) {
 void SetResetFF_next_k(SetResetFF* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float curreset = ZIN0(1);
+    float curreset = IN0(1);
     float prevtrig = unit->m_prevtrig;
     float prevreset = unit->m_prevreset;
     float level = unit->mLevel;
@@ -938,7 +938,7 @@ void ToggleFF_next(ToggleFF* unit, int inNumSamples) {
 
 void ToggleFF_next_ak(ToggleFF* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curtrig = ZIN0(0);
+    float curtrig = IN0(0);
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
 
@@ -958,9 +958,9 @@ void ToggleFF_next_ak(ToggleFF* unit, int inNumSamples) {
 void Latch_next_ak_nova(Latch* unit, int inNumSamples) {
     float level = unit->mLevel;
 
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     if (unit->m_prevtrig <= 0.f && curtrig > 0.f)
-        level = ZIN0(0);
+        level = IN0(0);
 
     nova::setvec_simd(OUT(0), level, inNumSamples);
 
@@ -971,9 +971,9 @@ void Latch_next_ak_nova(Latch* unit, int inNumSamples) {
 void Latch_next_ak_nova_64(Latch* unit, int inNumSamples) {
     float level = unit->mLevel;
 
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     if (unit->m_prevtrig <= 0.f && curtrig > 0.f)
-        level = ZIN0(0);
+        level = IN0(0);
 
     nova::setvec_simd<64>(OUT(0), level);
 
@@ -1010,9 +1010,9 @@ void Latch_next_ak(Latch* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float level = unit->mLevel;
 
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     if (unit->m_prevtrig <= 0.f && curtrig > 0.f)
-        level = ZIN0(0);
+        level = IN0(0);
 
     LOOP1(inNumSamples, ZXP(out) = level;);
 
@@ -1129,8 +1129,8 @@ void Schmidt_Ctor(Schmidt* unit) {
 void Schmidt_next(Schmidt* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float lo = ZIN0(1);
-    float hi = ZIN0(2);
+    float lo = IN0(1);
+    float hi = IN0(2);
     float level = unit->mLevel;
     LOOP1(
         inNumSamples, float zin = ZXP(in); if (level == 1.) {
@@ -1150,7 +1150,7 @@ void PulseDivider_Ctor(PulseDivider* unit) {
 
     unit->m_prevtrig = 0.f;
     unit->mLevel = 0.f;
-    long initCounter = unit->mCounter = sc_float_to_int32(floor(ZIN0(2) + 0.5));
+    long initCounter = unit->mCounter = sc_float_to_int32(floor(IN0(2) + 0.5));
 
     PulseDivider_next(unit, 1);
 
@@ -1163,7 +1163,7 @@ void PulseDivider_Ctor(PulseDivider* unit) {
 void PulseDivider_next(PulseDivider* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput trig(unit, 0);
-    int64 div = sc_float_to_int32(ZIN0(1));
+    int64 div = sc_float_to_int32(IN0(1));
     float prevtrig = unit->m_prevtrig;
     int64 counter = unit->mCounter;
 
@@ -1226,7 +1226,7 @@ void PulseCount_next_a(PulseCount* unit, int inNumSamples) {
 void PulseCount_next_k(PulseCount* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float curreset = ZIN0(1);
+    float curreset = IN0(1);
     float prevtrig = unit->m_prevtrig;
     float prevreset = unit->m_prevreset;
     float level = unit->mLevel;
@@ -1265,7 +1265,7 @@ void Stepper_Ctor(Stepper* unit) {
         SETCALC(Stepper_next_aa);
     }
 
-    int32 resetval = sc_float_to_int32(ZIN0(5));
+    int32 resetval = sc_float_to_int32(IN0(5));
 
     unit->m_prevtrig = 0.f;
     unit->m_prevreset = 0.f;
@@ -1283,10 +1283,10 @@ void Stepper_next_aa(Stepper* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
     float* reset = ZIN(1);
-    int32 zmin = sc_float_to_int32(ZIN0(2));
-    int32 zmax = sc_float_to_int32(ZIN0(3));
-    int32 step = sc_float_to_int32(ZIN0(4));
-    int32 resetval = sc_float_to_int32(ZIN0(5));
+    int32 zmin = sc_float_to_int32(IN0(2));
+    int32 zmax = sc_float_to_int32(IN0(3));
+    int32 step = sc_float_to_int32(IN0(4));
+    int32 resetval = sc_float_to_int32(IN0(5));
     float prevtrig = unit->m_prevtrig;
     float prevreset = unit->m_prevreset;
     float level = unit->mLevel;
@@ -1306,11 +1306,11 @@ void Stepper_next_aa(Stepper* unit, int inNumSamples) {
 void Stepper_next_ak(Stepper* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float curreset = ZIN0(1);
-    int32 zmin = sc_float_to_int32(ZIN0(2));
-    int32 zmax = sc_float_to_int32(ZIN0(3));
-    int32 step = sc_float_to_int32(ZIN0(4));
-    int32 resetval = sc_float_to_int32(ZIN0(5));
+    float curreset = IN0(1);
+    int32 zmin = sc_float_to_int32(IN0(2));
+    int32 zmax = sc_float_to_int32(IN0(3));
+    int32 step = sc_float_to_int32(IN0(4));
+    int32 resetval = sc_float_to_int32(IN0(5));
     float prevtrig = unit->m_prevtrig;
     float prevreset = unit->m_prevreset;
     float level = unit->mLevel;
@@ -1330,9 +1330,9 @@ void Stepper_next_ak(Stepper* unit, int inNumSamples) {
 void Stepper_next_a0(Stepper* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    int32 zmin = sc_float_to_int32(ZIN0(2));
-    int32 zmax = sc_float_to_int32(ZIN0(3));
-    int32 step = sc_float_to_int32(ZIN0(4));
+    int32 zmin = sc_float_to_int32(IN0(2));
+    int32 zmax = sc_float_to_int32(IN0(3));
+    int32 step = sc_float_to_int32(IN0(4));
     float prevtrig = unit->m_prevtrig;
     float level = unit->mLevel;
 
@@ -1363,7 +1363,7 @@ void TDelay_Ctor(TDelay* unit) {
 void TDelay_next(TDelay* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* trig = ZIN(0);
-    float dur = ZIN0(1);
+    float dur = IN0(1);
     float prevtrig = unit->m_prevtrig;
     long counter = unit->mCounter;
 
@@ -1395,8 +1395,8 @@ void ZeroCrossing_Ctor(ZeroCrossing* unit) {
     SETCALC(ZeroCrossing_next_a);
 
     unit->m_prevfrac = 0.f;
-    unit->m_previn = ZIN0(0);
-    ZOUT0(0) = unit->mLevel = 0.f;
+    unit->m_previn = IN0(0);
+    OUT0(0) = unit->mLevel = 0.f;
     unit->mCounter = 0;
 }
 
@@ -1495,7 +1495,7 @@ void Sweep_Ctor(Sweep* unit) {
 
 void Sweep_next_0k(Sweep* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    double rate = ZIN0(1) * SAMPLEDUR;
+    double rate = IN0(1) * SAMPLEDUR;
     double level = unit->mLevel;
 
     LOOP1(inNumSamples, ZXP(out) = level; level += rate);
@@ -1516,8 +1516,8 @@ void Sweep_next_0a(Sweep* unit, int inNumSamples) {
 
 void Sweep_next_kk(Sweep* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curin = ZIN0(0);
-    double step = ZIN0(1) * SAMPLEDUR;
+    float curin = IN0(0);
+    double step = IN0(1) * SAMPLEDUR;
     float previn = unit->m_previn;
     double level = unit->mLevel;
 
@@ -1536,7 +1536,7 @@ void Sweep_next_kk(Sweep* unit, int inNumSamples) {
 
 void Sweep_next_ka(Sweep* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float curin = ZIN0(0);
+    float curin = IN0(0);
     float* rate = ZIN(1);
     float previn = unit->m_previn;
     double level = unit->mLevel;
@@ -1558,7 +1558,7 @@ void Sweep_next_ka(Sweep* unit, int inNumSamples) {
 void Sweep_next_ak(Sweep* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    double step = ZIN0(1) * SAMPLEDUR;
+    double step = IN0(1) * SAMPLEDUR;
     float previn = unit->m_previn;
     double level = unit->mLevel;
 
@@ -1625,11 +1625,11 @@ void Phasor_Ctor(Phasor* unit) {
 void Phasor_next_kk(Phasor* unit, int inNumSamples) {
     float* out = ZOUT(0);
 
-    float in = ZIN0(0);
-    double rate = ZIN0(1);
-    double start = ZIN0(2);
-    double end = ZIN0(3);
-    float resetPos = ZIN0(4);
+    float in = IN0(0);
+    double rate = IN0(1);
+    double start = IN0(2);
+    double end = IN0(3);
+    float resetPos = IN0(4);
 
     float previn = unit->m_previn;
     double level = unit->mLevel;
@@ -1647,10 +1647,10 @@ void Phasor_next_ak(Phasor* unit, int inNumSamples) {
     float* out = ZOUT(0);
 
     float* in = ZIN(0);
-    double rate = ZIN0(1);
-    double start = ZIN0(2);
-    double end = ZIN0(3);
-    float resetPos = ZIN0(4);
+    double rate = IN0(1);
+    double start = IN0(2);
+    double end = IN0(3);
+    float resetPos = IN0(4);
 
     float previn = unit->m_previn;
     double level = unit->mLevel;
@@ -1672,9 +1672,9 @@ void Phasor_next_aa(Phasor* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
     float* rate = ZIN(1);
-    double start = ZIN0(2);
-    double end = ZIN0(3);
-    float resetPos = ZIN0(4);
+    double start = IN0(2);
+    double end = IN0(3);
+    float resetPos = IN0(4);
 
     float previn = unit->m_previn;
     double level = unit->mLevel;
@@ -1741,7 +1741,7 @@ void Peak_Ctor(Peak* unit) {
         }
     }
     unit->m_prevtrig = 0.f;
-    float initLevel = unit->mLevel = std::abs(ZIN0(0));
+    float initLevel = unit->mLevel = std::abs(IN0(0));
     Peak_next_ai(unit, 1);
     unit->m_prevtrig = 0.f;
     unit->mLevel = initLevel;
@@ -1750,7 +1750,7 @@ void Peak_Ctor(Peak* unit) {
 void Peak_next_ak(Peak* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level = unit->mLevel;
     float inlevel;
     LOOP1(inNumSamples, inlevel = std::abs(ZXP(in)); level = std::max(inlevel, level); ZXP(out) = level;);
@@ -1811,7 +1811,7 @@ static inline float Peak_unroll_body(Peak* unit, int inNumSamples, float& level)
 }
 
 void Peak_next_ak_unroll(Peak* unit, int inNumSamples) {
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level = unit->mLevel;
     float inlevel = Peak_unroll_body(unit, inNumSamples, level);
 
@@ -1830,7 +1830,7 @@ void Peak_next_ai_unroll(Peak* unit, int inNumSamples) {
 void Peak_next_ak_k(Peak* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level;
     inNumSamples = INBUFLENGTH(0);
     if (unit->m_prevtrig <= 0.f && curtrig > 0.f) {
@@ -1883,7 +1883,7 @@ void Peak_next_aa_k(Peak* unit, int inNumSamples) {
 void Peak_next_ak_k_nova(Peak* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = IN(0);
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level = unit->mLevel;
     float inlevel;
     inNumSamples = INBUFLENGTH(0);
@@ -1918,13 +1918,13 @@ void RunningMin_Ctor(RunningMin* unit) {
         SETCALC(RunningMin_next_ak);
     }
     unit->m_prevtrig = 0.f;
-    ZOUT0(0) = unit->mLevel = ZIN0(0);
+    OUT0(0) = unit->mLevel = IN0(0);
 }
 
 void RunningMin_next_ak(RunningMin* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level = unit->mLevel;
     float inlevel;
     LOOP1(inNumSamples, inlevel = ZXP(in); if (inlevel < level) level = inlevel; ZXP(out) = level;);
@@ -1967,13 +1967,13 @@ void RunningMax_Ctor(RunningMax* unit) {
         SETCALC(RunningMax_next_ak);
     }
     unit->m_prevtrig = 0.f;
-    ZOUT0(0) = unit->mLevel = ZIN0(0);
+    OUT0(0) = unit->mLevel = IN0(0);
 }
 
 void RunningMax_next_ak(RunningMax* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float curtrig = ZIN0(1);
+    float curtrig = IN0(1);
     float level = unit->mLevel;
     float inlevel;
     LOOP1(inNumSamples, inlevel = ZXP(in); if (inlevel > level) level = inlevel; ZXP(out) = level;);
@@ -2016,8 +2016,8 @@ void PeakFollower_Ctor(PeakFollower* unit) {
         SETCALC(PeakFollower_next);
     }
 
-    unit->mDecay = ZIN0(1);
-    float initLevel = unit->mLevel = std::abs(ZIN0(0));
+    unit->mDecay = IN0(1);
+    float initLevel = unit->mLevel = std::abs(IN0(0));
     PeakFollower_next(unit, 1);
     unit->mLevel = initLevel;
 }
@@ -2025,7 +2025,7 @@ void PeakFollower_Ctor(PeakFollower* unit) {
 void PeakFollower_next(PeakFollower* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_decay = ZIN0(1);
+    float next_decay = IN0(1);
     // a control-rate unit has no block to ramp across
     float decay = BUFLENGTH == 1 ? next_decay : unit->mDecay;
     float level = unit->mLevel;
@@ -2068,7 +2068,7 @@ void PeakFollower_next(PeakFollower* unit, int inNumSamples) {
 void PeakFollower_next_ai(PeakFollower* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float decay = ZIN0(1);
+    float decay = IN0(1);
     float level = unit->mLevel;
 
     LOOP1(
@@ -2109,7 +2109,7 @@ void MostChange_Ctor(MostChange* unit) {
 void MostChange_next_ak(MostChange* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
     float prevA = unit->mPrevA;
     float prevB = unit->mPrevB;
     int recent = unit->mRecent;
@@ -2151,7 +2151,7 @@ void MostChange_next_aa(MostChange* unit, int inNumSamples) {
 
 void MostChange_next_ka(MostChange* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
     float prevA = unit->mPrevA;
     float prevB = unit->mPrevB;
@@ -2199,7 +2199,7 @@ void LeastChange_Ctor(LeastChange* unit) {
 void LeastChange_next_ak(LeastChange* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* a = ZIN(0);
-    float xb = ZIN0(1);
+    float xb = IN0(1);
     float prevA = unit->mPrevA;
     float prevB = unit->mPrevB;
     int recent = unit->mRecent;
@@ -2241,7 +2241,7 @@ void LeastChange_next_aa(LeastChange* unit, int inNumSamples) {
 
 void LeastChange_next_ka(LeastChange* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float xa = ZIN0(0);
+    float xa = IN0(0);
     float* b = ZIN(1);
     float prevA = unit->mPrevA;
     float prevB = unit->mPrevB;
@@ -2270,8 +2270,8 @@ void LastValue_Ctor(LastValue* unit) {
         SETCALC(LastValue_next_kk);
     }
 
-    float initPrev = unit->mPrev = ZIN0(0);
-    float initCurr = unit->mCurr = ZIN0(0);
+    float initPrev = unit->mPrev = IN0(0);
+    float initCurr = unit->mCurr = IN0(0);
     LastValue_next_kk(unit, 1);
 
     unit->mPrev = initPrev;
@@ -2280,8 +2280,8 @@ void LastValue_Ctor(LastValue* unit) {
 
 void LastValue_next_kk(LastValue* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float inval = ZIN0(0);
-    float delta = ZIN0(1);
+    float inval = IN0(0);
+    float delta = IN0(1);
     float diff = std::abs(inval - unit->mCurr);
     if (diff >= delta) {
         unit->mPrev = unit->mCurr;
@@ -2295,7 +2295,7 @@ void LastValue_next_kk(LastValue* unit, int inNumSamples) {
 void LastValue_next_ak(LastValue* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* in = ZIN(0);
-    float delta = ZIN0(1);
+    float delta = IN0(1);
     float prev = unit->mPrev;
     float curr = unit->mCurr;
 
@@ -2340,7 +2340,7 @@ void FreeSelf_Ctor(FreeSelf* unit) {
 
 
 void FreeSelf_next(FreeSelf* unit, int inNumSamples) {
-    float in = ZIN0(0);
+    float in = IN0(0);
     if (in > 0.f && unit->m_prevtrig <= 0.f) {
         NodeEnd(&unit->mParent->mNode);
     }
@@ -2358,7 +2358,7 @@ void PauseSelf_Ctor(PauseSelf* unit) {
 
 
 void PauseSelf_next(PauseSelf* unit, int inNumSamples) {
-    float in = ZIN0(0);
+    float in = IN0(0);
     if (in > 0.f && unit->m_prevtrig <= 0.f) {
         NodeRun(&unit->mParent->mNode, 0);
     }
@@ -2372,22 +2372,22 @@ void Pause_Ctor(Pause* unit) {
 
     unit->m_state = 1;
 
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 
 void Pause_next(Pause* unit, int inNumSamples) {
-    float in = ZIN0(0);
+    float in = IN0(0);
     int state = in == 0.f ? 0 : 1;
     if (state != unit->m_state) {
         unit->m_state = state;
-        int id = sc_float_to_int32(ZIN0(1));
+        int id = sc_float_to_int32(IN0(1));
         Node* node = SC_GetNode(unit->mWorld, id);
         if (node) {
             NodeRun(node, state);
         }
     }
-    ZOUT0(0) = in;
+    OUT0(0) = in;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
@@ -2397,21 +2397,21 @@ void Free_Ctor(Free* unit) {
 
     unit->m_prevtrig = 0.f;
 
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 
 void Free_next(Free* unit, int inNumSamples) {
-    float trig = ZIN0(0);
+    float trig = IN0(0);
     if (trig > 0.f && unit->m_prevtrig <= 0) {
-        int id = sc_float_to_int32(ZIN0(1));
+        int id = sc_float_to_int32(IN0(1));
         Node* node = SC_GetNode(unit->mWorld, id);
         if (node) {
             NodeEnd(node);
         }
     }
     unit->m_prevtrig = trig;
-    ZOUT0(0) = trig;
+    OUT0(0) = trig;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
@@ -2527,7 +2527,7 @@ struct SendPeakRMS : public Unit {
 
         mPhaseRemain = (mCalcRate == calc_FullRate) ? mAudioSamplesPerTick : mControlSamplesPerTick;
 
-        float32 lag = ZIN0(levelLagIndex);
+        float32 lag = IN0(levelLagIndex);
         mB1 = (lag != 0.f) ? exp(log001 / (lag * replyRate)) : 0.f;
     }
 
@@ -2571,7 +2571,7 @@ struct SendPeakRMS : public Unit {
                 rms = std::sqrt(mChannelData[2 * i + 1] / (float)mControlSamplesPerTick);
         }
 
-        SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(ZIN0(replyIdIndex)), getCmdName(), mChannelCount * 2, reply);
+        SendNodeReply(&unit->mParent->mNode, sc_float_to_int32(IN0(replyIdIndex)), getCmdName(), mChannelCount * 2, reply);
         memset(mChannelData, 0, mChannelCount * 2 * sizeof(float));
     }
 

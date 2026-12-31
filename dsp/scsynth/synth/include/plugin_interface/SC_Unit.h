@@ -307,7 +307,7 @@ template <bool shared> struct buffer_lock {
 
 // macros to grab a Buffer reference from the buffer indicated by the UGen's FIRST input
 #define GET_BUF                                                                                                        \
-    float fbufnum = ZIN0(0);                                                                                           \
+    float fbufnum = IN0(0);                                                                                            \
     if (fbufnum < 0.f) {                                                                                               \
         fbufnum = 0.f;                                                                                                 \
     }                                                                                                                  \
@@ -326,7 +326,7 @@ template <bool shared> struct buffer_lock {
     int guardFrame __attribute__((__unused__)) = bufFrames - 2;
 
 #define GET_BUF_SHARED                                                                                                 \
-    float fbufnum = ZIN0(0);                                                                                           \
+    float fbufnum = IN0(0);                                                                                            \
     if (fbufnum < 0.f) {                                                                                               \
         fbufnum = 0.f;                                                                                                 \
     }                                                                                                                  \
@@ -345,7 +345,7 @@ template <bool shared> struct buffer_lock {
     int guardFrame __attribute__((__unused__)) = bufFrames - 2;
 
 #define SIMPLE_GET_BUF                                                                                                 \
-    float fbufnum = ZIN0(0);                                                                                           \
+    float fbufnum = IN0(0);                                                                                            \
     fbufnum = sc_max(0.f, fbufnum);                                                                                    \
     if (fbufnum != unit->m_fbufnum) {                                                                                  \
         SndBuf* named = sc_unit_buffer(unit, fbufnum);                                                                 \

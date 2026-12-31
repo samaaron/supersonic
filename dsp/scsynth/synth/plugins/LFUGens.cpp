@@ -293,21 +293,21 @@ void Vibrato_next(Vibrato* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
 
-    float curtrig = ZIN0(8);
+    float curtrig = IN0(8);
     if (unit->trig <= 0.f && curtrig > 0.f) {
         unit->mFreqMul = 4.0 * SAMPLEDUR;
-        unit->mPhase = 4.0 * sc_wrap(ZIN0(7), 0.f, 1.f) - 1.0;
+        unit->mPhase = 4.0 * sc_wrap(IN0(7), 0.f, 1.f) - 1.0;
 
         RGen& rgen = *unit->mParent->mRGen;
-        float rate = ZIN0(1) * unit->mFreqMul;
-        float depth = ZIN0(2);
-        float rateVariation = ZIN0(5);
-        float depthVariation = ZIN0(6);
+        float rate = IN0(1) * unit->mFreqMul;
+        float depth = IN0(2);
+        float rateVariation = IN0(5);
+        float depthVariation = IN0(6);
         unit->mFreq = rate * (1.f + rateVariation * rgen.frand2());
         unit->m_scaleA = depth * (1.f + depthVariation * rgen.frand2());
         unit->m_scaleB = depth * (1.f + depthVariation * rgen.frand2());
-        unit->m_delay = sc_max(0, sc_float_to_int32(ZIN0(3) * SAMPLERATE));
-        unit->m_attack = sc_max(0, sc_float_to_int32(ZIN0(4) * SAMPLERATE));
+        unit->m_delay = sc_max(0, sc_float_to_int32(IN0(3) * SAMPLERATE));
+        unit->m_attack = sc_max(0, sc_float_to_int32(IN0(4) * SAMPLERATE));
         unit->m_attackSlope = 1. / (1. + unit->m_attack);
         unit->m_attackLevel = unit->m_attackSlope;
     }
@@ -348,11 +348,11 @@ void Vibrato_next(Vibrato* unit, int inNumSamples) {
                 phase -= 4.f;
                 float z = phase;
 
-                float depth = ZIN0(2);
-                float rateVariation = ZIN0(5);
-                float depthVariation = ZIN0(6);
+                float depth = IN0(2);
+                float rateVariation = IN0(5);
+                float depthVariation = IN0(6);
 
-                float rate = ZIN0(1) * unit->mFreqMul;
+                float rate = IN0(1) * unit->mFreqMul;
                 RGen& rgen = *unit->mParent->mRGen;
                 ffreq = rate * (1.f + rateVariation * rgen.frand2());
                 scaleA = depth * (1.f + depthVariation * rgen.frand2());
@@ -378,11 +378,11 @@ void Vibrato_next(Vibrato* unit, int inNumSamples) {
                 phase -= 4.f;
                 float z = phase;
 
-                float depth = ZIN0(2);
-                float rateVariation = ZIN0(5);
-                float depthVariation = ZIN0(6);
+                float depth = IN0(2);
+                float rateVariation = IN0(5);
+                float depthVariation = IN0(6);
 
-                float rate = ZIN0(1) * unit->mFreqMul;
+                float rate = IN0(1) * unit->mFreqMul;
                 RGen& rgen = *unit->mParent->mRGen;
                 ffreq = rate * (1.f + rateVariation * rgen.frand2());
                 scaleA = depth * (1.f + depthVariation * rgen.frand2());
@@ -399,19 +399,19 @@ void Vibrato_next(Vibrato* unit, int inNumSamples) {
 
 void Vibrato_Ctor(Vibrato* unit) {
     unit->mFreqMul = 4.0 * SAMPLEDUR;
-    const double initPhase = unit->mPhase = 4.0 * sc_wrap(ZIN0(7), 0.f, 1.f) - 1.0;
+    const double initPhase = unit->mPhase = 4.0 * sc_wrap(IN0(7), 0.f, 1.f) - 1.0;
 
     RGen& rgen = *unit->mParent->mRGen;
-    float rate = ZIN0(1) * unit->mFreqMul;
-    float depth = ZIN0(2);
-    float rateVariation = ZIN0(5);
-    float depthVariation = ZIN0(6);
+    float rate = IN0(1) * unit->mFreqMul;
+    float depth = IN0(2);
+    float rateVariation = IN0(5);
+    float depthVariation = IN0(6);
     float initFreq = unit->mFreq = rate * (1.f + rateVariation * rgen.frand2());
     float initScaleA = unit->m_scaleA = depth * (1.f + depthVariation * rgen.frand2());
     float initScaleB = unit->m_scaleB = depth * (1.f + depthVariation * rgen.frand2());
     // Sample counts: a negative delay or attack would count the block past its end.
-    unit->m_delay = sc_max(0, sc_float_to_int32(ZIN0(3) * SAMPLERATE));
-    unit->m_attack = sc_max(0, sc_float_to_int32(ZIN0(4) * SAMPLERATE));
+    unit->m_delay = sc_max(0, sc_float_to_int32(IN0(3) * SAMPLERATE));
+    unit->m_attack = sc_max(0, sc_float_to_int32(IN0(4) * SAMPLERATE));
     unit->m_attackSlope = 1. / (1. + unit->m_attack);
     unit->m_attackLevel = unit->m_attackSlope;
     unit->trig = 0.0f;
@@ -432,7 +432,7 @@ void Vibrato_Ctor(Vibrato* unit) {
 void LFPulse_next_a(LFPulse* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* freq = ZIN(0);
-    float nextDuty = ZIN0(2);
+    float nextDuty = IN0(2);
     float duty = unit->mDuty;
 
     float freqmul = unit->mFreqMul;
@@ -451,8 +451,8 @@ void LFPulse_next_a(LFPulse* unit, int inNumSamples) {
 
 void LFPulse_next_k(LFPulse* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
-    float nextDuty = ZIN0(2);
+    float freq = IN0(0) * unit->mFreqMul;
+    float nextDuty = IN0(2);
     float duty = unit->mDuty;
 
     double phase = unit->mPhase;
@@ -476,8 +476,8 @@ void LFPulse_Ctor(LFPulse* unit) {
     }
 
     unit->mFreqMul = unit->mRate->mSampleDur;
-    double initPhase = unit->mPhase = ZIN0(1);
-    float initDuty = unit->mDuty = ZIN0(2);
+    double initPhase = unit->mPhase = IN0(1);
+    float initDuty = unit->mDuty = IN0(2);
 
     LFPulse_next_k(unit, 1);
 
@@ -504,7 +504,7 @@ void LFSaw_next_a(LFSaw* unit, int inNumSamples) {
 
 void LFSaw_next_k(LFSaw* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
+    float freq = IN0(0) * unit->mFreqMul;
 
     double phase = unit->mPhase;
     if (freq >= 0.f) {
@@ -523,7 +523,7 @@ void LFSaw_Ctor(LFSaw* unit) {
         SETCALC(LFSaw_next_k);
 
     unit->mFreqMul = 2.0 * unit->mRate->mSampleDur;
-    double initPhase = unit->mPhase = ZIN0(1);
+    double initPhase = unit->mPhase = IN0(1);
 
     LFSaw_next_k(unit, 1);
 
@@ -562,7 +562,7 @@ void LFPar_next_a(LFPar* unit, int inNumSamples) {
 
 void LFPar_next_k(LFPar* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
+    float freq = IN0(0) * unit->mFreqMul;
 
     double phase = unit->mPhase;
     LOOP1(
@@ -589,7 +589,7 @@ void LFPar_Ctor(LFPar* unit) {
         SETCALC(LFPar_next_k);
 
     unit->mFreqMul = 4.0 * unit->mRate->mSampleDur;
-    double initPhase = unit->mPhase = ZIN0(1);
+    double initPhase = unit->mPhase = IN0(1);
 
     LFPar_next_k(unit, 1);
 
@@ -616,7 +616,7 @@ void LFCub_next_a(LFCub* unit, int inNumSamples) {
 
 void LFCub_next_k(LFCub* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
+    float freq = IN0(0) * unit->mFreqMul;
 
     double phase = unit->mPhase;
     LOOP1(
@@ -636,7 +636,7 @@ void LFCub_Ctor(LFCub* unit) {
         SETCALC(LFCub_next_k);
 
     unit->mFreqMul = 2.0 * unit->mRate->mSampleDur;
-    double initPhase = unit->mPhase = ZIN0(1) + 0.5;
+    double initPhase = unit->mPhase = IN0(1) + 0.5;
 
     LFCub_next_k(unit, 1);
 
@@ -660,7 +660,7 @@ void LFTri_next_a(LFTri* unit, int inNumSamples) {
 
 void LFTri_next_k(LFTri* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
+    float freq = IN0(0) * unit->mFreqMul;
 
     double phase = unit->mPhase;
     LOOP1(inNumSamples, float z = phase > 1.f ? 2.f - phase : phase; phase += freq; if (phase >= 3.f) phase -= 4.f;
@@ -678,7 +678,7 @@ void LFTri_Ctor(LFTri* unit) {
 
     unit->mFreqMul = 4.0 * unit->mRate->mSampleDur;
 
-    double initPhase = unit->mPhase = sc_wrap(static_cast<double>(ZIN0(1)), 0.0, 4.0);
+    double initPhase = unit->mPhase = sc_wrap(static_cast<double>(IN0(1)), 0.0, 4.0);
 
     LFTri_next_k(unit, 1);
 
@@ -691,10 +691,10 @@ void LFTri_Ctor(LFTri* unit) {
 void LFGauss_next_k(LFGauss* unit, int inNumSamples) {
     float* out = ZOUT(0);
 
-    float dur = ZIN0(0);
-    float c = ZIN0(1);
-    float b = ZIN0(2);
-    float loop = ZIN0(3);
+    float dur = IN0(0);
+    float c = IN0(1);
+    float b = IN0(2);
+    float loop = IN0(3);
 
     // offset phase by b
     double x = unit->mPhase - b;
@@ -712,7 +712,7 @@ void LFGauss_next_k(LFGauss* unit, int inNumSamples) {
             if (loop) {
                 x -= 2.f;
             } else {
-                DoneAction(sc_float_to_int32(ZIN0(4)), unit);
+                DoneAction(sc_float_to_int32(IN0(4)), unit);
             }
         } ZXP(out) = exp(x * x * factor);
         x += step;);
@@ -725,9 +725,9 @@ void LFGauss_next_a(LFGauss* unit, int inNumSamples) {
 
     float* dur = ZIN(0);
 
-    float c = ZIN0(1);
-    float b = ZIN0(2);
-    float loop = ZIN0(3);
+    float c = IN0(1);
+    float b = IN0(2);
+    float loop = IN0(3);
     float sr = unit->mRate->mSampleRate;
 
     // offset phase by b
@@ -741,7 +741,7 @@ void LFGauss_next_a(LFGauss* unit, int inNumSamples) {
             if (loop) {
                 x -= 2.f;
             } else {
-                DoneAction(sc_float_to_int32(ZIN0(4)), unit);
+                DoneAction(sc_float_to_int32(IN0(4)), unit);
             }
         }
 
@@ -762,8 +762,8 @@ void LFGauss_next_aa(LFGauss* unit, int inNumSamples) {
     float* dur = ZIN(0);
     float* c = ZIN(1);
 
-    float b = ZIN0(2);
-    float loop = ZIN0(3);
+    float b = IN0(2);
+    float loop = IN0(3);
     float sr = unit->mRate->mSampleRate;
 
     // offset phase by b
@@ -776,7 +776,7 @@ void LFGauss_next_aa(LFGauss* unit, int inNumSamples) {
             if (loop) {
                 x -= 2.f;
             } else {
-                DoneAction(sc_float_to_int32(ZIN0(4)), unit);
+                DoneAction(sc_float_to_int32(IN0(4)), unit);
             }
         }
 
@@ -855,7 +855,7 @@ void Impulse_next_ik(Impulse* unit, int inNumSamples) {
     double inc = unit->mPhaseIncrement;
 
     double prev_off = unit->mPhaseOffset;
-    double off = ZIN0(1);
+    double off = IN0(1);
     double phaseSlope = CALCSLOPE(off, prev_off);
     bool phOffChanged = phaseSlope != 0.f;
 
@@ -876,7 +876,7 @@ void Impulse_next_ki(Impulse* unit, int inNumSamples) {
     double phase = unit->mPhase;
 
     double prev_inc = unit->mPhaseIncrement;
-    double inc = ZIN0(0) * unit->mFreqMul;
+    double inc = IN0(0) * unit->mFreqMul;
     double incSlope = CALCSLOPE(inc, prev_inc);
 
     LOOP1(inNumSamples, ZXP(out) = Impulse_testWrapPhase(prev_inc, phase);
@@ -892,11 +892,11 @@ void Impulse_next_kk(Impulse* unit, int inNumSamples) {
     double phase = unit->mPhase;
 
     double prev_inc = unit->mPhaseIncrement;
-    double inc = ZIN0(0) * unit->mFreqMul;
+    double inc = IN0(0) * unit->mFreqMul;
     double incSlope = CALCSLOPE(inc, prev_inc);
 
     double prev_off = unit->mPhaseOffset;
-    double off = ZIN0(1);
+    double off = IN0(1);
     double phaseSlope = CALCSLOPE(off, prev_off);
     bool phOffChanged = phaseSlope != 0.f;
 
@@ -923,7 +923,7 @@ void Impulse_next_ak(Impulse* unit, int inNumSamples) {
     float freqMul = unit->mFreqMul;
 
     double prev_off = unit->mPhaseOffset;
-    double off = ZIN0(1);
+    double off = IN0(1);
     double offSlope = CALCSLOPE(off, prev_off);
     bool offChanged = offSlope != 0.f;
 
@@ -987,9 +987,9 @@ void Impulse_next_ai(Impulse* unit, int inNumSamples) {
 //    and the phase is again wrapped.
 // Therefore, phase increment (freq) triggers an impulse, but not phase offset.
 void Impulse_Ctor(Impulse* unit) {
-    unit->mPhaseOffset = ZIN0(1);
+    unit->mPhaseOffset = IN0(1);
     unit->mFreqMul = unit->mRate->mSampleDur;
-    unit->mPhaseIncrement = ZIN0(0) * unit->mFreqMul;
+    unit->mPhaseIncrement = IN0(0) * unit->mFreqMul;
 
     double initOff = unit->mPhaseOffset;
     double initInc = unit->mPhaseIncrement;
@@ -1045,7 +1045,7 @@ void Impulse_Ctor(Impulse* unit) {
 void VarSaw_next_a(VarSaw* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* freq = ZIN(0);
-    float nextDuty = ZIN0(2);
+    float nextDuty = IN0(2);
     float duty = unit->mDuty;
     float invduty = unit->mInvDuty;
     float inv1duty = unit->mInv1Duty;
@@ -1068,8 +1068,8 @@ void VarSaw_next_a(VarSaw* unit, int inNumSamples) {
 
 void VarSaw_next_k(VarSaw* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq = ZIN0(0) * unit->mFreqMul;
-    float nextDuty = ZIN0(2);
+    float freq = IN0(0) * unit->mFreqMul;
+    float nextDuty = IN0(2);
     float duty = unit->mDuty;
     float invduty = unit->mInvDuty;
     float inv1duty = unit->mInv1Duty;
@@ -1097,8 +1097,8 @@ void VarSaw_Ctor(VarSaw* unit) {
     }
 
     unit->mFreqMul = unit->mRate->mSampleDur;
-    double phase = unit->mPhase = sc_wrap(static_cast<double>(ZIN0(1)), 0.0, 1.0);
-    float duty = unit->mDuty = sc_clip(ZIN0(2), 0.001f, 0.999f);
+    double phase = unit->mPhase = sc_wrap(static_cast<double>(IN0(1)), 0.0, 1.0);
+    float duty = unit->mDuty = sc_clip(IN0(2), 0.001f, 0.999f);
     unit->mInvDuty = 2.f / duty;
     unit->mInv1Duty = 2.f / (1.f - duty);
 
@@ -1135,7 +1135,7 @@ void SyncSaw_next_ak(SyncSaw* unit, int inNumSamples) {
     float freqmul = unit->mFreqMul;
     float* out = ZOUT(0);
     float* freq1 = ZIN(0);
-    float freq2x = ZIN0(1) * freqmul;
+    float freq2x = IN0(1) * freqmul;
 
     double phase1 = unit->mPhase1;
     double phase2 = unit->mPhase2;
@@ -1154,7 +1154,7 @@ void SyncSaw_next_ak(SyncSaw* unit, int inNumSamples) {
 void SyncSaw_next_ka(SyncSaw* unit, int inNumSamples) {
     float freqmul = unit->mFreqMul;
     float* out = ZOUT(0);
-    float freq1x = ZIN0(0) * freqmul;
+    float freq1x = IN0(0) * freqmul;
     float* freq2 = ZIN(1);
 
     double phase1 = unit->mPhase1;
@@ -1173,8 +1173,8 @@ void SyncSaw_next_ka(SyncSaw* unit, int inNumSamples) {
 
 void SyncSaw_next_kk(SyncSaw* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float freq1x = ZIN0(0) * unit->mFreqMul;
-    float freq2x = ZIN0(1) * unit->mFreqMul;
+    float freq1x = IN0(0) * unit->mFreqMul;
+    float freq2x = IN0(1) * unit->mFreqMul;
     double phase1 = unit->mPhase1;
     double phase2 = unit->mPhase2;
 
@@ -1236,7 +1236,7 @@ struct K2A : SIMD_Unit {
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
 void A2K_next(A2K* unit, int inNumSamples) {
-    ZOUT0(0) = ZIN0(0); // return first sample in block
+    OUT0(0) = IN0(0); // return first sample in block
 }
 
 void A2K_Ctor(A2K* unit) {
@@ -1251,12 +1251,12 @@ void T2K_next(T2K* unit, int inNumSamples) {
     float* in = ZIN(0);
     int n = FULLBUFLENGTH;
     LOOP1(n, val = ZXP(in); if (val > out) out = val;);
-    ZOUT0(0) = out;
+    OUT0(0) = out;
 }
 
 void T2K_Ctor(T2K* unit) {
     SETCALC(T2K_next);
-    ZOUT0(0) = ZIN0(0);
+    OUT0(0) = IN0(0);
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1358,7 +1358,7 @@ static inline void Line_next_loop(Line* unit, int& counter, int remain, double& 
             LOOP(nsmps, ZXP(out) = level; level += slope;);
             if (counter == 0) {
                 unit->mDone = true;
-                int doneAction = sc_float_to_int32(ZIN0(3));
+                int doneAction = sc_float_to_int32(IN0(3));
                 DoneAction(doneAction, unit);
             }
         }
@@ -1429,9 +1429,9 @@ void Line_Ctor(Line* unit) {
     else
 #endif
         SETCALC(Line_next);
-    double start = ZIN0(0);
-    double end = ZIN0(1);
-    double dur = ZIN0(2);
+    double start = IN0(0);
+    double end = IN0(1);
+    double dur = IN0(2);
 
     int counter = sc_float_to_int32(dur * unit->mRate->mSampleRate + .5f);
     unit->mCounter = sc_max(1, counter);
@@ -1443,7 +1443,7 @@ void Line_Ctor(Line* unit) {
         unit->mSlope = (end - start) / unit->mCounter;
     }
     unit->mEndLevel = end;
-    ZOUT0(0) = unit->mLevel;
+    OUT0(0) = unit->mLevel;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1465,7 +1465,7 @@ static inline void Xline_next_loop(XLine* unit, int& counter, int remain, double
             if (counter == 0) {
                 level = unit->mEndLevel;
                 unit->mDone = true;
-                int doneAction = sc_float_to_int32(ZIN0(3));
+                int doneAction = sc_float_to_int32(IN0(3));
                 DoneAction(doneAction, unit);
             }
         }
@@ -1532,9 +1532,9 @@ void XLine_Ctor(XLine* unit) {
 #endif
 
         SETCALC(XLine_next);
-    double start = ZIN0(0);
-    double end = ZIN0(1);
-    double dur = ZIN0(2);
+    double start = IN0(0);
+    double end = IN0(1);
+    double dur = IN0(2);
 
     // A duration of 0 or less goes straight to the end.
     int counter = sc_max(0, sc_float_to_int32(dur * unit->mRate->mSampleRate + .5f));
@@ -1542,12 +1542,12 @@ void XLine_Ctor(XLine* unit) {
     unit->mEndLevel = end;
 
     if (counter == 0) {
-        ZOUT0(0) = end;
+        OUT0(0) = end;
         unit->mLevel = end;
         unit->mCounter = 0;
         unit->mGrowth = 0;
     } else {
-        ZOUT0(0) = start;
+        OUT0(0) = start;
         unit->mCounter = counter;
         unit->mGrowth = pow(end / start, 1.0 / counter);
         unit->mLevel = start;
@@ -1559,8 +1559,8 @@ void XLine_Ctor(XLine* unit) {
 void Wrap_next_kk(Wrap* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_lo = ZIN0(1);
-    float next_hi = ZIN0(2);
+    float next_lo = IN0(1);
+    float next_hi = IN0(2);
     float lo = unit->m_lo;
     float lo_slope = CALCSLOPE(next_lo, lo);
     float hi = unit->m_hi;
@@ -1574,7 +1574,7 @@ void Wrap_next_kk(Wrap* unit, int inNumSamples) {
 void Wrap_next_ka(Wrap* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_lo = ZIN0(1);
+    float next_lo = IN0(1);
     float* hi = ZIN(2);
     float lo = unit->m_lo;
     float lo_slope = CALCSLOPE(next_lo, lo);
@@ -1586,7 +1586,7 @@ void Wrap_next_ak(Wrap* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
     float* lo = ZIN(1);
-    float next_hi = ZIN0(2);
+    float next_hi = IN0(2);
     float hi = unit->m_hi;
     float hi_slope = CALCSLOPE(next_hi, hi);
 
@@ -1623,8 +1623,8 @@ void Wrap_Ctor(Wrap* unit) {
         }
     }
 
-    unit->m_lo = ZIN0(1);
-    unit->m_hi = ZIN0(2);
+    unit->m_lo = IN0(1);
+    unit->m_hi = IN0(2);
 
     Wrap_next_kk(unit, 1);
 }
@@ -1635,8 +1635,8 @@ void Wrap_Ctor(Wrap* unit) {
 void Fold_next_kk(Fold* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_lo = ZIN0(1);
-    float next_hi = ZIN0(2);
+    float next_lo = IN0(1);
+    float next_hi = IN0(2);
     float lo = unit->m_lo;
     float lo_slope = CALCSLOPE(next_lo, lo);
     float hi = unit->m_hi;
@@ -1653,7 +1653,7 @@ void Fold_next_kk(Fold* unit, int inNumSamples) {
 void Fold_next_ka(Fold* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_lo = ZIN0(1);
+    float next_lo = IN0(1);
     float* hi = ZIN(2);
     float lo = unit->m_lo;
     float lo_slope = CALCSLOPE(next_lo, lo);
@@ -1667,7 +1667,7 @@ void Fold_next_ak(Fold* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
     float* lo = ZIN(1);
-    float next_hi = ZIN0(2);
+    float next_hi = IN0(2);
     float hi = unit->m_hi;
     float hi_slope = CALCSLOPE(next_hi, hi);
 
@@ -1705,8 +1705,8 @@ void Fold_Ctor(Fold* unit) {
         }
     }
 
-    unit->m_lo = ZIN0(1);
-    unit->m_hi = ZIN0(2);
+    unit->m_lo = IN0(1);
+    unit->m_hi = IN0(2);
 
     Fold_next_kk(unit, 1);
 }
@@ -1723,8 +1723,8 @@ void Clip_next_ii(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_kk(Clip* unit, int inNumSamples) {
-    float next_lo = ZIN0(1);
-    float next_hi = ZIN0(2);
+    float next_lo = IN0(1);
+    float next_hi = IN0(2);
     float lo = unit->m_lo;
     float hi = unit->m_hi;
 
@@ -1746,7 +1746,7 @@ void Clip_next_kk(Clip* unit, int inNumSamples) {
 void Clip_next_ka(Clip* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_lo = ZIN0(1);
+    float next_lo = IN0(1);
     float* hi = ZIN(2);
     float lo = unit->m_lo;
     float lo_slope = CALCSLOPE(next_lo, lo);
@@ -1759,7 +1759,7 @@ void Clip_next_ak(Clip* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
     float* lo = ZIN(1);
-    float next_hi = ZIN0(2);
+    float next_hi = IN0(2);
     float hi = unit->m_hi;
     float hi_slope = CALCSLOPE(next_hi, hi);
 
@@ -1779,8 +1779,8 @@ void Clip_next_aa(Clip* unit, int inNumSamples) {
 void Clip_next_k(Clip* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float lo = ZIN0(1);
-    float hi = ZIN0(2);
+    float lo = IN0(1);
+    float hi = IN0(2);
 
     ZXP(out) = sc_clip(ZXP(in), lo, hi);
 }
@@ -1794,7 +1794,7 @@ void Clip_next_nova_ii(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_nova_ki(Clip* unit, int inNumSamples) {
-    float next_lo = ZIN0(1);
+    float next_lo = IN0(1);
     float lo = unit->m_lo;
     float hi = unit->m_hi;
 
@@ -1809,7 +1809,7 @@ void Clip_next_nova_ki(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_nova_ik(Clip* unit, int inNumSamples) {
-    float next_hi = ZIN0(2);
+    float next_hi = IN0(2);
     float lo = unit->m_lo;
     float hi = unit->m_hi;
 
@@ -1824,8 +1824,8 @@ void Clip_next_nova_ik(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_nova_kk(Clip* unit, int inNumSamples) {
-    float next_lo = ZIN0(1);
-    float next_hi = ZIN0(2);
+    float next_lo = IN0(1);
+    float next_hi = IN0(2);
     float lo = unit->m_lo;
     float hi = unit->m_hi;
 
@@ -1858,7 +1858,7 @@ void Clip_next_nova_ai(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_nova_ak(Clip* unit, int inNumSamples) {
-    float next_hi = ZIN0(2);
+    float next_hi = IN0(2);
     float hi = unit->m_hi;
 
     if (hi == next_hi) {
@@ -1878,7 +1878,7 @@ void Clip_next_nova_ia(Clip* unit, int inNumSamples) {
 }
 
 void Clip_next_nova_ka(Clip* unit, int inNumSamples) {
-    float next_lo = ZIN0(1);
+    float next_lo = IN0(1);
     float lo = unit->m_lo;
 
     if (lo == next_lo) {
@@ -1963,8 +1963,8 @@ void Clip_Ctor(Clip* unit) {
     ClipCalcFunc fn = Clip_SelectCalc(unit);
     unit->mCalcFunc = (UnitCalcFunc)fn;
 
-    unit->m_lo = ZIN0(1);
-    unit->m_hi = ZIN0(2);
+    unit->m_lo = IN0(1);
+    unit->m_hi = IN0(2);
 
     Clip_next_ii(unit, 1);
 }
@@ -1993,9 +1993,9 @@ void Unwrap_next(Unwrap* unit, int inNumSamples) {
 
 void Unwrap_Ctor(Unwrap* unit) {
     SETCALC(Unwrap_next);
-    float in = ZIN0(0);
-    float lo = ZIN0(1);
-    float hi = ZIN0(2);
+    float in = IN0(0);
+    float lo = IN0(1);
+    float hi = IN0(2);
 
     if (lo > hi) {
         float temp = lo;
@@ -2019,8 +2019,8 @@ void Unwrap_Ctor(Unwrap* unit) {
 void ModDif_next_kk(ModDif* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_dif = ZIN0(1);
-    float next_mod = ZIN0(2);
+    float next_dif = IN0(1);
+    float next_mod = IN0(2);
     float dif = unit->m_dif;
     float dif_slope = CALCSLOPE(next_dif, dif);
     float mod = unit->m_mod;
@@ -2036,7 +2036,7 @@ void ModDif_next_kk(ModDif* unit, int inNumSamples) {
 void ModDif_next_ka(ModDif* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float next_dif = ZIN0(1);
+    float next_dif = IN0(1);
     float* mod = ZIN(2);
     float dif = unit->m_dif;
     float dif_slope = CALCSLOPE(next_dif, dif);
@@ -2051,7 +2051,7 @@ void ModDif_next_ak(ModDif* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
     float* dif = ZIN(1);
-    float next_mod = ZIN0(2);
+    float next_mod = IN0(2);
     float mod = unit->m_mod;
     float mod_slope = CALCSLOPE(next_mod, mod);
 
@@ -2090,8 +2090,8 @@ void ModDif_Ctor(ModDif* unit) {
         }
     }
 
-    unit->m_dif = ZIN0(1);
-    unit->m_mod = ZIN0(2);
+    unit->m_dif = IN0(1);
+    unit->m_mod = IN0(2);
 
     ModDif_next_kk(unit, 1);
 }
@@ -2110,8 +2110,8 @@ void AmpComp_next(AmpComp* unit, int inNumSamples) {
 void AmpComp_next_kk(AmpComp* unit, int inNumSamples) {
     float* out = ZOUT(0);
     float* freq = ZIN(0);
-    float root = ZIN0(1);
-    float xb = ZIN0(2);
+    float root = IN0(1);
+    float xb = IN0(2);
 
     LOOP1(inNumSamples, float xa = root / ZXP(freq); ZXP(out) = xa >= 0.f ? pow(xa, xb) : -pow(-xa, xb););
 }
@@ -2120,8 +2120,8 @@ void AmpComp_Ctor(AmpComp* unit) {
     if (INRATE(1) != calc_ScalarRate || INRATE(2) != calc_ScalarRate) {
         SETCALC(AmpComp_next_kk);
     } else {
-        float exp = ZIN0(2);
-        unit->m_rootmul = pow(ZIN0(1), exp);
+        float exp = IN0(2);
+        unit->m_rootmul = pow(IN0(1), exp);
         unit->m_exponent = -1.f * exp;
         SETCALC(AmpComp_next);
     }
@@ -2159,10 +2159,10 @@ void AmpCompA_next(AmpCompA* unit, int inNumSamples) {
 }
 
 void AmpCompA_Ctor(AmpCompA* unit) {
-    double rootFreq = ZIN0(1);
+    double rootFreq = IN0(1);
     double rootLevel = AmpCompA_calcLevel(rootFreq);
-    float minLevel = ZIN0(2);
-    unit->m_scale = (ZIN0(3) - minLevel) / (rootLevel - AMPCOMP_MINLEVEL);
+    float minLevel = IN0(2);
+    unit->m_scale = (IN0(3) - minLevel) / (rootLevel - AMPCOMP_MINLEVEL);
     unit->m_offset = minLevel - unit->m_scale * AMPCOMP_MINLEVEL;
 
     SETCALC(AmpCompA_next);
@@ -2174,8 +2174,8 @@ void AmpCompA_Ctor(AmpCompA* unit) {
 void InRange_next(InRange* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float lo = ZIN0(1);
-    float hi = ZIN0(2);
+    float lo = IN0(1);
+    float hi = IN0(2);
 
     LOOP1(inNumSamples, float zin = ZXP(in); ZXP(out) = zin >= lo && zin <= hi ? 1.f : 0.f;);
 }
@@ -2191,10 +2191,10 @@ void InRect_next(InRect* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput inx(unit, 0);
     BlockInput iny(unit, 1);
-    float left = ZIN0(2);
-    float top = ZIN0(3);
-    float right = ZIN0(4);
-    float bottom = ZIN0(5);
+    float left = IN0(2);
+    float top = IN0(3);
+    float right = IN0(4);
+    float bottom = IN0(5);
 
     LOOP1(inNumSamples, float x = ZXP(inx); float y = ZXP(iny);
           ZXP(out) = x >= left && x <= right && y >= top && y <= bottom ? 1.f : 0.f;);
@@ -2254,10 +2254,10 @@ FLATTEN static void LinExp_next_nova_kk(LinExp* unit, int inNumSamples) {
     float* out = OUT(0);
     float* in = IN(0);
 
-    float srclo = ZIN0(1);
-    float srchi = ZIN0(2);
-    float dstlo = ZIN0(3);
-    float dsthi = ZIN0(4);
+    float srclo = IN0(1);
+    float srchi = IN0(2);
+    float dstlo = IN0(3);
+    float dsthi = IN0(4);
     float dstratio = dsthi / dstlo;
     float rsrcrange = sc_reciprocal(srchi - srclo);
     float rrminuslo = rsrcrange * -srclo;
@@ -2270,10 +2270,10 @@ FLATTEN static void LinExp_next_nova_kk(LinExp* unit, int inNumSamples) {
 void LinExp_next_kk(LinExp* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float srclo = ZIN0(1);
-    float srchi = ZIN0(2);
-    float dstlo = ZIN0(3);
-    float dsthi = ZIN0(4);
+    float srclo = IN0(1);
+    float srchi = IN0(2);
+    float dstlo = IN0(3);
+    float dsthi = IN0(4);
     float dstratio = dsthi * sc_reciprocal(dstlo);
     float rsrcrange = sc_reciprocal(srchi - srclo);
     float rrminuslo = rsrcrange * -srclo;
@@ -2300,8 +2300,8 @@ void LinExp_next_ak(LinExp* unit, int inNumSamples) {
     BlockInput in(unit, 0);
     BlockInput srclo(unit, 1);
     BlockInput srchi(unit, 2);
-    float dstlo = ZIN0(3);
-    float dsthi = ZIN0(4);
+    float dstlo = IN0(3);
+    float dsthi = IN0(4);
     float dstratio = dsthi / dstlo;
 
     LOOP1(inNumSamples, float zsrchi = ZXP(srchi); float zsrclo = ZXP(srclo);
@@ -2313,8 +2313,8 @@ void LinExp_next_ak(LinExp* unit, int inNumSamples) {
 void LinExp_next_ka(LinExp* unit, int inNumSamples) {
     float* out = ZOUT(0);
     BlockInput in(unit, 0);
-    float srclo = ZIN0(1);
-    float srchi = ZIN0(2);
+    float srclo = IN0(1);
+    float srchi = IN0(2);
     BlockInput dstlo(unit, 3);
     BlockInput dsthi(unit, 4);
     float rsrcrange = sc_reciprocal(srchi - srclo);
@@ -2368,10 +2368,10 @@ static void LinExp_SetCalc(LinExp* unit) {
 
 void LinExp_Ctor(LinExp* unit) {
     LinExp_SetCalc(unit);
-    float srclo = ZIN0(1);
-    float srchi = ZIN0(2);
-    float dstlo = ZIN0(3);
-    float dsthi = ZIN0(4);
+    float srclo = IN0(1);
+    float srchi = IN0(2);
+    float dstlo = IN0(3);
+    float dsthi = IN0(4);
     unit->m_dstlo = dstlo;
     unit->m_dstratio = dsthi / dstlo;
     unit->m_rsrcrange = 1. / (srchi - srclo);
@@ -2460,13 +2460,13 @@ void EnvGen_Ctor(EnvGen* unit) {
     double initLevel;
     int initReleaseNode;
     unit->m_endLevel = unit->m_level = initLevel =
-        ZIN0(kEnvGen_initLevel) * ZIN0(kEnvGen_levelScale) + ZIN0(kEnvGen_levelBias);
+        IN0(kEnvGen_initLevel) * IN0(kEnvGen_levelScale) + IN0(kEnvGen_levelBias);
     unit->m_counter = 0;
     unit->m_stage = ENVGEN_NOT_STARTED;
     unit->m_shape = shape_Hold;
     unit->m_prevGate = 0.f;
     unit->m_released = false;
-    unit->m_releaseNode = initReleaseNode = sc_float_to_int32(ZIN0(kEnvGen_releaseNode));
+    unit->m_releaseNode = initReleaseNode = sc_float_to_int32(IN0(kEnvGen_releaseNode));
     unit->m_stageResidual = 0.0;
 
     const int initialShape = sc_float_to_int32(IN0(kEnvGen_nodeOffset + 2));
@@ -2507,9 +2507,9 @@ static bool EnvGen_initSegment(EnvGen* unit, int& counter, double& level, double
     float previousEndLevel = unit->m_endLevel;
     if (unit->m_shape == shape_Hold)
         level = previousEndLevel;
-    double endLevel = IN0(stageOffset) * ZIN0(kEnvGen_levelScale) + ZIN0(kEnvGen_levelBias); // scale levels
+    double endLevel = IN0(stageOffset) * IN0(kEnvGen_levelScale) + IN0(kEnvGen_levelBias); // scale levels
     if (dur < 0)
-        dur = IN0(stageOffset + 1) * ZIN0(kEnvGen_timeScale);
+        dur = IN0(stageOffset + 1) * IN0(kEnvGen_timeScale);
     unit->m_shape = sc_float_to_int32(IN0(stageOffset + 2));
     double curve = IN0(stageOffset + 3);
     unit->m_endLevel = endLevel;
@@ -2623,7 +2623,7 @@ static bool check_gate(EnvGen* unit, float prevGate, float gate, int& counter, d
         double dur = -gate - 1.f;
         counter = sc_float_to_int32(dur * SAMPLERATE);
         counter = sc_max(1, counter) + counterOffset;
-        unit->m_stage = sc_float_to_int32(ZIN0(kEnvGen_numStages) - 1.f);
+        unit->m_stage = sc_float_to_int32(IN0(kEnvGen_numStages) - 1.f);
         unit->m_released = true;
         if (deferredRelease) {
             *deferredRelease = dur;
@@ -2655,20 +2655,20 @@ static inline bool check_gate_ar(EnvGen* unit, int i, float& prevGate, float*& g
 }
 
 static inline bool EnvGen_nextSegment(EnvGen* unit, int& counter, double& level) {
-    int numstages = sc_float_to_int32(ZIN0(kEnvGen_numStages));
+    int numstages = sc_float_to_int32(IN0(kEnvGen_numStages));
 
     if (unit->m_stage + 1 >= numstages) { // last stage completed
         // don't update level yet, the current level hasn't been written out by `perform` yet
         counter = INT_MAX;
         unit->m_shape = 0;
         unit->mDone = true;
-        int doneAction = sc_float_to_int32(ZIN0(kEnvGen_doneAction));
+        int doneAction = sc_float_to_int32(IN0(kEnvGen_doneAction));
         DoneAction(doneAction, unit);
     } else if (unit->m_stage == ENVGEN_NOT_STARTED) {
         counter = INT_MAX;
         return true;
-    } else if (unit->m_stage + 1 == sc_float_to_int32(ZIN0(kEnvGen_releaseNode)) && !unit->m_released) { // sustain stage
-        int loopNode = sc_float_to_int32(ZIN0(kEnvGen_loopNode));
+    } else if (unit->m_stage + 1 == sc_float_to_int32(IN0(kEnvGen_releaseNode)) && !unit->m_released) { // sustain stage
+        int loopNode = sc_float_to_int32(IN0(kEnvGen_loopNode));
         if (loopNode >= 0 && loopNode < numstages) {
             unit->m_stage = loopNode;
             return EnvGen_initSegment(unit, counter, level);
@@ -2831,7 +2831,7 @@ static inline void EnvGen_perform(EnvGen* unit, float*& out, double& level, int 
 
 
 void EnvGen_next_k(EnvGen* unit, int inNumSamples) {
-    float gate = ZIN0(kEnvGen_gate);
+    float gate = IN0(kEnvGen_gate);
     int counter = unit->m_counter;
     double level = unit->m_level;
 
@@ -2860,7 +2860,7 @@ void EnvGen_next_k(EnvGen* unit, int inNumSamples) {
 
 void EnvGen_next_ak(EnvGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float gate = ZIN0(kEnvGen_gate);
+    float gate = IN0(kEnvGen_gate);
     int counter = unit->m_counter;
     double level = unit->m_level;
 
@@ -2897,7 +2897,7 @@ void EnvGen_next_ak(EnvGen* unit, int inNumSamples) {
 #ifdef NOVA_SIMD
 FLATTEN void EnvGen_next_ak_nova(EnvGen* unit, int inNumSamples) {
     float* out = ZOUT(0);
-    float gate = ZIN0(kEnvGen_gate);
+    float gate = IN0(kEnvGen_gate);
     int counter = unit->m_counter;
     double level = unit->m_level;
 
@@ -3001,21 +3001,21 @@ void Linen_Ctor(Linen* unit) {
     unit->m_level = 0.f;
     unit->m_stage = 4;
     unit->m_prevGate = 0.f;
-    if (ZIN0(0) <= -1.f) {
+    if (IN0(0) <= -1.f) {
         unit->m_stage = 1;
     } // early release
     Linen_next_k(unit, 1);
 }
 
 void Linen_next_k(Linen* unit, int inNumSamples) {
-    float gate = ZIN0(0);
+    float gate = IN0(0);
     float* out = OUT(0);
 
     if (unit->m_prevGate <= 0.f && gate > 0.f) {
         unit->mDone = false;
         unit->m_stage = 0;
-        float attackTime = ZIN0(1);
-        float susLevel = ZIN0(2);
+        float attackTime = IN0(1);
+        float susLevel = IN0(2);
         int counter = sc_float_to_int32(attackTime * SAMPLERATE);
         counter = sc_max(1, counter);
         unit->m_slope = (susLevel - unit->m_level) / counter;
@@ -3042,7 +3042,7 @@ void Linen_next_k(Linen* unit, int inNumSamples) {
             unit->m_counter = counter;
         } else if (gate <= 0.f) {
             unit->m_stage = 2;
-            float releaseTime = ZIN0(3);
+            float releaseTime = IN0(3);
             int counter = sc_float_to_int32(releaseTime * SAMPLERATE);
             counter = sc_max(1, counter);
             unit->m_slope = -unit->m_level / counter;
@@ -3056,7 +3056,7 @@ void Linen_next_k(Linen* unit, int inNumSamples) {
         // Print("done %d\n", unit->mParent->mNode.mID);
         unit->mDone = true;
         unit->m_stage++;
-        int doneAction = sc_float_to_int32(ZIN0(4));
+        int doneAction = sc_float_to_int32(IN0(4));
         DoneAction(doneAction, unit);
     } break;
     case 4:

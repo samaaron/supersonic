@@ -64,7 +64,7 @@ struct PV_Unit : Unit {};
 
 // Ordinary ClearUnitOutputs outputs zero, potentially telling the IFFT (+ PV UGens) to act on buffer zero, so let's
 // skip that:
-static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { ZOUT0(0) = -1; }
+static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { OUT0(0) = -1; }
 
 #define ClearFFTUnitIfMemFailed(condition)                                                                             \
     if (!(condition)) {                                                                                                \
@@ -78,18 +78,18 @@ static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { ZOUT0
 
 // for operation on one buffer
 #define PV_GET_BUF                                                                                                     \
-    float fbufnum = ZIN0(0);                                                                                           \
+    float fbufnum = IN0(0);                                                                                            \
     if (fbufnum < 0.f) {                                                                                               \
-        ZOUT0(0) = -1.f;                                                                                               \
+        OUT0(0) = -1.f;                                                                                                \
         return;                                                                                                        \
     }                                                                                                                  \
-    ZOUT0(0) = fbufnum;                                                                                                \
+    OUT0(0) = fbufnum;                                                                                                 \
     World* world = unit->mWorld;                                                                                       \
     SndBuf* buf = sc_unit_buffer(unit, fbufnum);                                                                       \
     if (!buf)                                                                                                          \
         buf = world->mSndBufs;                                                                                         \
     if (!buf->data || buf->samples < 2) {                                                                              \
-        ZOUT0(0) = -1.f;                                                                                               \
+        OUT0(0) = -1.f;                                                                                                \
         return;                                                                                                        \
     }                                                                                                                  \
     LOCK_SNDBUF(buf);                                                                                                  \
@@ -98,13 +98,13 @@ static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { ZOUT0
 
 // for operation on two input buffers, result goes in first one.
 #define PV_GET_BUF2                                                                                                    \
-    float fbufnum1 = ZIN0(0);                                                                                          \
-    float fbufnum2 = ZIN0(1);                                                                                          \
+    float fbufnum1 = IN0(0);                                                                                           \
+    float fbufnum2 = IN0(1);                                                                                           \
     if (fbufnum1 < 0.f || fbufnum2 < 0.f) {                                                                            \
-        ZOUT0(0) = -1.f;                                                                                               \
+        OUT0(0) = -1.f;                                                                                                \
         return;                                                                                                        \
     }                                                                                                                  \
-    ZOUT0(0) = fbufnum1;                                                                                               \
+    OUT0(0) = fbufnum1;                                                                                                \
     World* world = unit->mWorld;                                                                                       \
     SndBuf* buf1 = sc_unit_buffer(unit, fbufnum1);                                                                     \
     SndBuf* buf2 = sc_unit_buffer(unit, fbufnum2);                                                                     \
@@ -113,7 +113,7 @@ static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { ZOUT0
     if (!buf2)                                                                                                         \
         buf2 = world->mSndBufs;                                                                                        \
     if (!buf1->data || !buf2->data || buf1->samples < 2) {                                                             \
-        ZOUT0(0) = -1.f;                                                                                               \
+        OUT0(0) = -1.f;                                                                                                \
         return;                                                                                                        \
     }                                                                                                                  \
     LOCK_SNDBUF2(buf1, buf2);                                                                                          \
@@ -125,7 +125,7 @@ static inline void FFT_ClearUnitOutputs(Unit* unit, int wrongNumSamples) { ZOUT0
     if (!unit->m_tempbuf) {                                                                                            \
         unit->m_tempbuf = (float*)RTAlloc(unit->mWorld, buf->samples * sizeof(float));                                 \
         if (!unit->m_tempbuf) {                                                                                        \
-            ZOUT0(0) = -1.f;                                                                                           \
+            OUT0(0) = -1.f;                                                                                            \
             return;                                                                                                    \
         }                                                                                                              \
         unit->m_numbins = numbins;                                                                                     \
