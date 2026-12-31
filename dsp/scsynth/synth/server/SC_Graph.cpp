@@ -39,6 +39,7 @@
 #include "SC_ReplyImpl.hpp"
 #include "clz.h"
 #include "sc_linear_allocator.hpp"
+#include "SC_APIVersion.h"
 
 // =============================================================================
 // TAU MODIFICATIONS
@@ -185,6 +186,9 @@ static void Graph_Ctor(World* inWorld, GraphDef* inGraphDef, Graph* graph, sc_ms
     // To allocate the Graph members, we have to intialize the linear allocator with the pointer
     // just past the Graph structure itself.
     sc::linear_allocator alloc((char*)graph + sizeof(Graph), (char*)graph + inGraphDef->mNodeDef.mAllocSize);
+
+    // SuperSonic: upstream declares the size of a Graph and of a local SndBuf (below) and sets neither.
+    graph->mStructSize = SC_IMPLEMENTED_STRUCT_SIZE(Graph, mPrivate);
 
     // allocate space for children
     uint32 numUnits = inGraphDef->mNumUnitSpecs;
@@ -528,6 +532,7 @@ static void Graph_Ctor(World* inWorld, GraphDef* inGraphDef, Graph* graph, sc_ms
         for (int i = 0; i < numLocalSndBufs; ++i) {
             // zero-initialize!
             new (&graph->mLocalSndBufs[i]) SndBuf {};
+            graph->mLocalSndBufs[i].mStructSize = SC_IMPLEMENTED_STRUCT_SIZE(SndBuf, sndfile);
         }
     }
 

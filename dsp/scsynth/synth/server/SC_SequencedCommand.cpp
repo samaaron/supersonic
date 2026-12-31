@@ -910,9 +910,7 @@ bool AudioQuitCmd::Stage1() {
 bool AudioQuitCmd::Stage2() {
     if (mDidQuit) {
         SendDone("/quit");
-#ifndef SC_LEAN_TARGET
-        mWorld->hw->mQuitProgram->post();
-#endif
+        World_Quit(mWorld);
     } else {
         scprintf(mWorld, "/quit: already quitting\n");
         SendFailure("/quit", "already quitting\n");

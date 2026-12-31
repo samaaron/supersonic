@@ -1745,7 +1745,6 @@ void Pitch_Dtor(Pitch* unit) { RTFree(unit->mWorld, unit->m_buffer); }
 void Pitch_next_a(Pitch* unit, int inNumSamples) {
     bool foundPeak;
 
-    // SuperSonic: IN, not ZIN, whose pointer is a sample early for loops that step before they read; this one indexes
     float* in = IN(kPitchIn);
     uint32 size = unit->m_size;
     uint32 index = unit->m_index;

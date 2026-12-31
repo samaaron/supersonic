@@ -21,6 +21,7 @@
 
 #include "SC_FloatToInt.h"
 #include "SC_Group.h"
+#include "SC_Graph.h"
 #include "SC_GraphDef.h"
 #include "Hash.h"
 #include "sc_msg_iter.h"

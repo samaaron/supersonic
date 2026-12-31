@@ -19,6 +19,7 @@
 */
 
 
+#include "SC_Graph.h"
 #include "SC_Group.h"
 #include "SC_SynthDef.h"
 #include "SC_Unit.h"

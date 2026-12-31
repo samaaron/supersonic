@@ -43,7 +43,6 @@ set(SCSYNTH_COMMON_SOURCES
     synth/common/SC_Errors.cpp
     synth/common/SC_ServerBootDelayWarning.cpp
     synth/common/SC_StringBuffer.cpp
-    synth/common/SC_StringParser.cpp
     synth/common/SC_TextUtils.cpp
     synth/common/SC_fftlib.cpp
     synth/common/Samp.cpp

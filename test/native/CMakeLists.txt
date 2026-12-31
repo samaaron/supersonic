@@ -125,6 +125,7 @@ add_executable(SuperSonicNativeTests
     test_ugen_ports.cpp
     test_ugen_correctness.cpp
     test_local_buffers_buses.cpp
+    test_versioned_structs.cpp
     test_inline_binary_ops.cpp
     test_sequenced_refusals.cpp
     test_unit_buffer_alignment.cpp

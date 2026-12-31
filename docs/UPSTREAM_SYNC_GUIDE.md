@@ -1,9 +1,9 @@
 # Supersonic ↔ SuperCollider Upstream Sync Guide
 
-**Last Updated**: 2026-12-03
-**Last Sync Commit**: c1974f9
-**Upstream Branch**: supercollider/develop (tracked to 2026-12-03)
-**Verified Against**: SuperCollider 3.15.0-dev (develop HEAD c1974f9)
+**Last Updated**: 2026-12-31
+**Last Sync Commit**: 9311a66
+**Upstream Branch**: supercollider/develop (tracked to 2026-12-27)
+**Verified Against**: SuperCollider 3.15.0-dev (develop HEAD 9311a66)
 
 ---
 
@@ -123,7 +123,7 @@ date: upstream merges branches whose commits carry older dates, and a
 `--since` date filter can miss them.
 
 ```bash
-LAST_SYNC_COMMIT="c1974f9"   # top of this file
+LAST_SYNC_COMMIT="9311a66"   # top of this file
 
 # View all upstream commits since then
 git log --oneline "$LAST_SYNC_COMMIT"..supercollider/develop
@@ -369,6 +369,7 @@ Keep these when merging; each is also a candidate to send upstream.
 - A SynthDef's local buffer and bus counts are at most 65536 each, refused when read (`GraphDef_Read`). The synth's size is worked out from them in a `size_t`, 32 bits on wasm32: a count large enough wrapped it, and `Graph_Ctor` built the synth past the end of its memory.
 - `Graph_Ctor`: a synth's local audio bus, channels times block size, is worked out in 64 bits, and one that does not fit is refused as one the pool cannot hold.
 - `LocalIn` and `LocalOut` take any number of inputs: upstream asserts one per channel, at least one. With none, nothing is read or written, and a default with no input reads as 0.
+- `Graph` and a synth's local `SndBuf`s are given their `mStructSize`. Upstream declares the member in both and sets neither, so it reads as whatever the memory held (`Graph`) or 0.
 - `Graph_Dtor`'s check that every local buffer was released prints the slot it names; upstream's format has a `%d` and no argument for it.
 - `OSC_IsBundle` (`SC_OSC.h`), the one test for a bundle, compares the eight bytes `#bundle\0`. Upstream's `checkIfBundle` read them as `int32`s from a pointer that need not be aligned for that.
 - `AllocPool::LargestFreeChunk` (`/rtMemoryStatus`): with the pool full no bin is marked, and the search began at the bin before the first, outside the pool. It answers 0.
@@ -517,10 +518,10 @@ After applying changes:
 
 ```cpp
 // Before
-ZOUT0(0) = 0.f;
+OUT0(0) = 0.f;
 
 // After
-ZOUT0(0) = compute_actual_value(input);
+OUT0(0) = compute_actual_value(input);
 ```
 
 **Why it matters**: Prevents pops, clicks, incorrect initial values
@@ -614,7 +615,7 @@ git checkout main
 git status  # ensure clean working directory
 
 # 2. Find commits since last sync (Last Sync Commit, top of this file)
-LAST_SYNC_COMMIT="c1974f9"
+LAST_SYNC_COMMIT="9311a66"
 git log --reverse --oneline "$LAST_SYNC_COMMIT"..supercollider/develop -- \
     server/scsynth server/plugins \
     include/server include/plugin_interface include/common common/ \
@@ -737,6 +738,34 @@ server/scsynth/SC_Rate.cpp        # Rate structures
 ---
 
 ## Reference: Previous Sync Summary
+
+### Full sync — develop 9311a66 (2026-12-31)
+
+Reviewed `c1974f9..9311a66` (48 upstream commits, 9 touching scsynth paths).
+
+**Applied:**
+- `0f84e2c` `ZIN0` and `ZOUT0` become `IN0` and `OUT0` ([PR #7969](https://github.com/supercollider/supercollider/pull/7969)) — the same macros under one name. The rename was run over SuperSonic's own files, since a merge conflicts with most of the fixes in section 6; every object file has the same machine code as before, with and without `NOVA_SIMD`. `zin` and `zout` go from `SC_PlugIn.hpp`. `Unroll.h` still defines the old names, as upstream's does.
+- `ba9751c` plugin API versioning ([PR #7864](https://github.com/supercollider/supercollider/pull/7864)), the structs — `World`, `Unit`, `Graph`, `SndBuf` and `InterfaceTable` begin with (or, in `Graph`, follow the node with) their size, the table carries the API version and SuperCollider's, `Unit::mExtensions` is gone, and `SC_APIVersion.h` is new. SuperSonic's UGens are all built in, so nothing reads these: they keep the headers the same as upstream's. Adapted:
+  - the sizes reach to SuperSonic's own last members (`World::mMissingOutput`, `InterfaceTable::mWorld`).
+  - the table is a constant, so its sizes and versions are entries in it, not set in `InterfaceTable_Init`.
+  - `Graph` and local buffers are given a size, which upstream leaves out (section 6).
+- `0939646` ([PR #7907](https://github.com/supercollider/supercollider/pull/7907)), one part — `/quit` goes through `World_Quit`.
+- `a5dad12`, and `ba9751c` — `SC_StringParser` and `ErrorMessage.hpp` are gone. Nothing here used either.
+
+**Already here:**
+- `7ceccf8` `Pitch` read a sample before its input and missed the last ([PR #7866](https://github.com/supercollider/supercollider/pull/7866)).
+
+**Not applicable:**
+- `ba9751c` (the rest), `5c094d0` — loading plugins from disk, and the summary printed of them.
+- `eb0e55e`, `0939646` (the rest) — scsynth's command line, and quitting with the parent process.
+- `e322ee4` — where Linux installs look for plugins. `e636c1a` — `SC_ComPort.cpp`, not built.
+- The other 39 — sclang, the class library, IDE, supernova, help, tests, packaging and CI.
+
+**Found upstream, to report:**
+- `Graph::mStructSize` and a local buffer's `mStructSize` are never set (as above): develop only.
+
+**Testing:**
+- `test/native/test_versioned_structs.cpp` (new): the World, its table, a synth, its units and local buffers say their size, and a buffer keeps its size through `/b_alloc`, `/b_zero` and `/b_free`.
 
 ### Full sync — develop c1974f9 (2026-12-03)
 

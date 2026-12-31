@@ -253,6 +253,12 @@ SCErr sndfileFormatInfoFromStrings(SF_INFO* info, const char* headerFormat, cons
 // copy and names itself in it (World_New). An entry upstream adds goes here
 // too, in declaration order.
 const InterfaceTable gInterfaceTable = {
+    .mStructSize = SC_IMPLEMENTED_STRUCT_SIZE(InterfaceTable, mWorld),
+    .mApiVersion = SC_API_VERSION,
+    // the SuperCollider the synthesis code follows (docs/UPSTREAM_SYNC_GUIDE.md), not SuperSonic's own version
+    .mSCVersionMajor = 3,
+    .mSCVersionMinor = 15,
+    .mSCVersionPatch = 0,
     .mSineSize = kSineSize,
     .mSineWavetable = gSineWavetable,
     .mSine = gSine,
@@ -426,6 +432,7 @@ World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outRea
             return nullptr;
         }
         memset(world, 0, sizeof(World));
+        world->mStructSize = SC_IMPLEMENTED_STRUCT_SIZE(World, mMissingOutput);
         world->hw = (HiddenWorld*)supersonic_guest_alloc_bytes_for(inGuest, sizeof(HiddenWorld));
         if (!world->hw) {
             supersonic_guest_free_bytes_for(inGuest, world);
@@ -557,6 +564,11 @@ World* World_New(WorldOptions* inOptions, SupersonicGuest* inGuest, char* outRea
         world->mSndBufs = (SndBuf*)zalloc(world, world->mNumSndBufs, sizeof(SndBuf));
         world->mSndBufsNonRealTimeMirror = (SndBuf*)zalloc(world, world->mNumSndBufs, sizeof(SndBuf));
         world->mSndBufUpdates = (SndBufUpdates*)zalloc(world, world->mNumSndBufs, sizeof(SndBufUpdates));
+        constexpr size_t kSndBufStructSize = SC_IMPLEMENTED_STRUCT_SIZE(SndBuf, sndfile);
+        for (uint32 i = 0; i < world->mNumSndBufs; ++i) {
+            world->mSndBufs[i].mStructSize = kSndBufStructSize;
+            world->mSndBufsNonRealTimeMirror[i].mStructSize = kSndBufStructSize;
+        }
 
         GroupNodeDef_Init(world);
 
@@ -941,6 +953,12 @@ void World_NonRealTimeSynthesis(struct World* world, WorldOptions* inOptions) no
     World_Cleanup(world, true);
 }
 #endif // !NO_LIBSNDFILE
+
+void World_Quit(World* world) {
+#ifndef SC_LEAN_TARGET
+    world->hw->mQuitProgram->post();
+#endif
+}
 
 void World_WaitForQuit(struct World* inWorld, bool unloadPlugins) {
     try {
